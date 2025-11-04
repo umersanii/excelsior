@@ -10,7 +10,7 @@ interface SalesDataTableProps {
 
 export default function SalesDataTable({ data, columns }: SalesDataTableProps) {
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: "asc" | "desc" }>({
-    key: "Sales 2025",
+    key: "sales2025",
     direction: "desc",
   })
 
@@ -38,15 +38,18 @@ export default function SalesDataTable({ data, columns }: SalesDataTableProps) {
     }))
   }
 
+  // Map display names to actual column keys
   const displayColumns = [
-    "Product (SAP Code)",
-    "Brand",
-    "Outlet / Customer",
-    "Sales 2024",
-    "Sales 2025",
-    "Diff",
-    "Diff%",
-  ].filter((col) => columns.includes(col) || ["Diff", "Diff%"].includes(col))
+    { label: "SAP Code", key: "sapCode" },
+    { label: "Description", key: "description" },
+    { label: "Brand", key: "brand" },
+    { label: "Outlet", key: "outletName" },
+    { label: "Sales 2024", key: "sales2024" },
+    { label: "Sales 2025", key: "sales2025" },
+    { label: "Difference", key: "difference" },
+    { label: "Diff %", key: "differencePercent" },
+    { label: "Performance", key: "performance" },
+  ]
 
   return (
     <Card className="bg-card border-border p-6 overflow-x-auto">
@@ -55,27 +58,31 @@ export default function SalesDataTable({ data, columns }: SalesDataTableProps) {
           <tr className="border-b border-border">
             {displayColumns.map((col) => (
               <th
-                key={col}
-                onClick={() => handleSort(col)}
+                key={col.key}
+                onClick={() => handleSort(col.key)}
                 className="px-4 py-3 text-left font-semibold text-foreground uppercase text-xs tracking-wider cursor-pointer hover:bg-muted/30 transition-colors"
               >
-                {col} {sortConfig.key === col && (sortConfig.direction === "asc" ? "↑" : "↓")}
+                {col.label} {sortConfig.key === col.key && (sortConfig.direction === "asc" ? "↑" : "↓")}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {sortedData.slice(0, 50).map((row, idx) => {
-            const sales24 = row["Sales 2024"] || 0
-            const sales25 = row["Sales 2025"] || 0
-            const diff = sales25 - sales24
-            const diffPct = sales24 > 0 ? ((diff / sales24) * 100).toFixed(1) : "0"
+            const sales24 = row.sales2024 || 0
+            const sales25 = row.sales2025 || 0
+            const diff = row.difference || 0
+            const diffPct = row.differencePercent || 0
+            const performance = row.performance || "Neutral"
 
             return (
               <tr key={idx} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                <td className="px-4 py-3 text-muted-foreground">{row["Product (SAP Code)"] || "N/A"}</td>
-                <td className="px-4 py-3 font-medium text-foreground">{row["Brand"] || "N/A"}</td>
-                <td className="px-4 py-3 text-muted-foreground">{row["Outlet / Customer"] || "N/A"}</td>
+                <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{row.sapCode || "N/A"}</td>
+                <td className="px-4 py-3 text-foreground max-w-xs truncate" title={row.description}>
+                  {row.description || "N/A"}
+                </td>
+                <td className="px-4 py-3 font-medium text-foreground">{row.brand || "N/A"}</td>
+                <td className="px-4 py-3 text-muted-foreground">{row.outletName || "N/A"}</td>
                 <td className="px-4 py-3 text-foreground">
                   {sales24.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                 </td>
@@ -83,12 +90,25 @@ export default function SalesDataTable({ data, columns }: SalesDataTableProps) {
                   {sales25.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                 </td>
                 <td className={`px-4 py-3 font-medium ${diff >= 0 ? "text-green-500" : "text-destructive"}`}>
+                  {diff >= 0 ? "+" : ""}
                   {diff.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                 </td>
-                <td
-                  className={`px-4 py-3 font-medium ${Number.parseFloat(diffPct) >= 0 ? "text-green-500" : "text-destructive"}`}
-                >
-                  {diffPct}%
+                <td className={`px-4 py-3 font-medium ${diffPct >= 0 ? "text-green-500" : "text-destructive"}`}>
+                  {diffPct >= 0 ? "+" : ""}
+                  {diffPct.toFixed(1)}%
+                </td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                      performance === "Positive"
+                        ? "bg-green-500/10 text-green-500"
+                        : performance === "Negative"
+                          ? "bg-destructive/10 text-destructive"
+                          : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {performance}
+                  </span>
                 </td>
               </tr>
             )

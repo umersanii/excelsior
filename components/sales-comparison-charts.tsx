@@ -24,10 +24,10 @@ export default function SalesComparisonCharts({ data }: SalesComparisonChartsPro
     const groupedByPeriod: Record<string, { sales24: number; sales25: number }> = {}
 
     data.forEach((row) => {
-      const key = row["Brand"] || "Unknown"
+      const key = row.brand || "Unknown"
       groupedByPeriod[key] = {
-        sales24: (groupedByPeriod[key]?.sales24 || 0) + (row["Sales 2024"] || 0),
-        sales25: (groupedByPeriod[key]?.sales25 || 0) + (row["Sales 2025"] || 0),
+        sales24: (groupedByPeriod[key]?.sales24 || 0) + (row.sales2024 || 0),
+        sales25: (groupedByPeriod[key]?.sales25 || 0) + (row.sales2025 || 0),
       }
     })
 
@@ -45,9 +45,9 @@ export default function SalesComparisonCharts({ data }: SalesComparisonChartsPro
     const grouped: Record<string, { sales24: number; sales25: number; diff: number; diffPct: number }> = {}
 
     data.forEach((row) => {
-      const brand = row["Brand"] || "Unknown"
-      const sales24 = row["Sales 2024"] || 0
-      const sales25 = row["Sales 2025"] || 0
+      const brand = row.brand || "Unknown"
+      const sales24 = row.sales2024 || 0
+      const sales25 = row.sales2025 || 0
 
       if (!grouped[brand]) {
         grouped[brand] = { sales24: 0, sales25: 0, diff: 0, diffPct: 0 }
@@ -72,12 +72,12 @@ export default function SalesComparisonCharts({ data }: SalesComparisonChartsPro
     const products: Record<string, { sales24: number; sales25: number; brand: string }> = {}
 
     data.forEach((row) => {
-      const sapCode = row["Product (SAP Code)"] || "Unknown"
-      const sales24 = row["Sales 2024"] || 0
-      const sales25 = row["Sales 2025"] || 0
+      const sapCode = row.sapCode || "Unknown"
+      const sales24 = row.sales2024 || 0
+      const sales25 = row.sales2025 || 0
 
       if (!products[sapCode]) {
-        products[sapCode] = { sales24: 0, sales25: 0, brand: row["Brand"] || "Unknown" }
+        products[sapCode] = { sales24: 0, sales25: 0, brand: row.brand || "Unknown" }
       }
       products[sapCode].sales24 += sales24
       products[sapCode].sales25 += sales25

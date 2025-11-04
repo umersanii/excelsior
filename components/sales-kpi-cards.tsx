@@ -21,16 +21,16 @@ export default function SalesKpiCards({ data }: SalesKpiCardsProps) {
       }
     }
 
-    const sales2024 = data.reduce((sum, row) => sum + (row["Sales 2024"] || 0), 0)
-    const sales2025 = data.reduce((sum, row) => sum + (row["Sales 2025"] || 0), 0)
+    const sales2024 = data.reduce((sum, row) => sum + (row.sales2024 || 0), 0)
+    const sales2025 = data.reduce((sum, row) => sum + (row.sales2025 || 0), 0)
     const totalDifference = sales2025 - sales2024
     const yoyGrowth = sales2024 > 0 ? ((sales2025 - sales2024) / sales2024) * 100 : 0
 
     // Top brand by sales
     const brandSales: Record<string, number> = {}
     data.forEach((row) => {
-      const brand = row["Brand"] || "Unknown"
-      const sales = row["Sales 2025"] || 0
+      const brand = row.brand || "Unknown"
+      const sales = row.sales2025 || 0
       brandSales[brand] = (brandSales[brand] || 0) + sales
     })
     const topBrand = Object.entries(brandSales).sort(([, a], [, b]) => b - a)[0]?.[0] || "N/A"
@@ -38,10 +38,10 @@ export default function SalesKpiCards({ data }: SalesKpiCardsProps) {
     // Worst outlet by growth
     const outletGrowth: Record<string, { sales24: number; sales25: number }> = {}
     data.forEach((row) => {
-      const outlet = row["Outlet / Customer"] || "Unknown"
+      const outlet = row.outletName || "Unknown"
       outletGrowth[outlet] = {
-        sales24: (outletGrowth[outlet]?.sales24 || 0) + (row["Sales 2024"] || 0),
-        sales25: (outletGrowth[outlet]?.sales25 || 0) + (row["Sales 2025"] || 0),
+        sales24: (outletGrowth[outlet]?.sales24 || 0) + (row.sales2024 || 0),
+        sales25: (outletGrowth[outlet]?.sales25 || 0) + (row.sales2025 || 0),
       }
     })
     const worstOutlet =
@@ -53,7 +53,7 @@ export default function SalesKpiCards({ data }: SalesKpiCardsProps) {
         .sort((a, b) => a.growth - b.growth)[0]?.name || "N/A"
 
     // Active SKUs
-    const activeSKUs = new Set(data.map((row) => row["Product (SAP Code)"])).size
+    const activeSKUs = new Set(data.map((row) => row.sapCode)).size
 
     return {
       sales2024,
