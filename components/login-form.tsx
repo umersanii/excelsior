@@ -43,7 +43,7 @@ export default function LoginForm({ onLogin }: LoginFormProps) {
                 <span className="text-primary-foreground font-bold text-lg">📊</span>
               </div>
             </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Analytics</h1>
+            <h1 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Excel-sior</h1>
             <p className="text-muted-foreground text-sm">Access your sales insights</p>
           </div>
 

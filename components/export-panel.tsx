@@ -64,9 +64,9 @@ export default function ExportPanel({ data, columns }: ExportPanelProps) {
       const doc = new jsPDF() as any
       const pageWidth = doc.internal.pageSize.getWidth()
 
-      // Add title
-      doc.setFontSize(16)
-      doc.text("Sales Analytics Report", pageWidth / 2, 15, { align: "center" })
+  // Add title
+  doc.setFontSize(16)
+  doc.text("Excel-sior Sales Analytics Report", pageWidth / 2, 15, { align: "center" })
 
       // Add summary
       doc.setFontSize(10)

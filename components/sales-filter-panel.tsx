@@ -16,6 +16,7 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
   const [isExpanded, setIsExpanded] = useState(true)
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     general: true,
+    levels: false,
     products: true,
     performance: false,
     ranges: false,
@@ -25,6 +26,30 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
 
   const getUniqueValues = (column: string) => {
     return [...new Set(data.map((row) => row[column]))].filter((v) => v !== "" && v !== null && v !== undefined).sort()
+  }
+
+  // Get unique values for hierarchical levels based on previous level selections
+  const getHierarchicalValues = (column: string) => {
+    // Define the hierarchy order
+    const hierarchy = ["department", "l2", "l3", "l4", "l5", "l6"]
+    const currentIndex = hierarchy.indexOf(column)
+    
+    if (currentIndex === -1) {
+      return getUniqueValues(column)
+    }
+
+    // Filter data based on all previous level selections
+    let filteredData = [...data]
+    for (let i = 0; i < currentIndex; i++) {
+      const levelColumn = hierarchy[i]
+      if (filters[levelColumn] && filters[levelColumn].length > 0) {
+        filteredData = filteredData.filter((row) => filters[levelColumn].includes(row[levelColumn]))
+      }
+    }
+
+    return [...new Set(filteredData.map((row) => row[column]))]
+      .filter((v) => v !== "" && v !== null && v !== undefined)
+      .sort()
   }
 
   const handleFilterChange = (column: string, values: any[]) => {
@@ -73,6 +98,18 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
         { label: "Vendor", column: "regularVendor" },
         { label: "Outlet", column: "outletName" },
         { label: "Department", column: "department" },
+      ],
+    },
+    {
+      id: "levels",
+      title: "Level Filters",
+      filters: [
+        { label: "Level 1", column: "department" },
+        { label: "Level 2", column: "l2" },
+        { label: "Level 3", column: "l3" },
+        { label: "Level 4", column: "l4" },
+        { label: "Level 5", column: "l5" },
+        { label: "Level 6", column: "l6" },
       ],
     },
     {
@@ -147,11 +184,41 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
                       const columnExists = data.some((row) => row[filter.column] !== undefined)
                       if (!columnExists) return null
 
-                      const uniqueValues = getUniqueValues(filter.column)
+                      // Check if this is a hierarchical level filter
+                      const isHierarchicalLevel = ["department", "l2", "l3", "l4", "l5", "l6"].includes(filter.column)
+                      const hierarchy = ["department", "l2", "l3", "l4", "l5", "l6"]
+                      const currentIndex = hierarchy.indexOf(filter.column)
+                      
+                      // For hierarchical levels, check if previous level is selected
+                      if (isHierarchicalLevel && currentIndex > 0) {
+                        const previousLevel = hierarchy[currentIndex - 1]
+                        const hasPreviousSelection = filters[previousLevel] && filters[previousLevel].length > 0
+                        
+                        if (!hasPreviousSelection) {
+                          return (
+                            <div key={filter.column} className="opacity-50">
+                              <label className="text-xs text-muted-foreground mb-2 block font-medium">
+                                {filter.label}
+                              </label>
+                              <p className="text-xs text-muted-foreground italic">
+                                Select {hierarchy[currentIndex - 1] === "department" ? "Level 1" : `Level ${currentIndex}`} first
+                              </p>
+                            </div>
+                          )
+                        }
+                      }
+
+                      const uniqueValues = isHierarchicalLevel 
+                        ? getHierarchicalValues(filter.column)
+                        : getUniqueValues(filter.column)
+                      
                       const searchTerm = searchTerms[filter.column] || ""
                       const filtered = uniqueValues.filter((v) =>
                         String(v).toLowerCase().includes(searchTerm.toLowerCase()),
                       )
+
+                      // Don't show if no values available
+                      if (filtered.length === 0) return null
 
                       return (
                         <div key={filter.column}>

@@ -8,9 +8,9 @@ const _geistSans = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Sales Analytics Dashboard",
-  description: "Modern data analytics dashboard",
-  generator: "v0.app",
+  title: "Excel-sior — Sales Analytics Dashboard",
+  description: "Excel-sior: Modern sales performance dashboard",
+  generator: "excel-sior",
 }
 
 export default function RootLayout({

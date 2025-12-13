@@ -28,9 +28,9 @@ export default function Dashboard({ onLogout }: DashboardProps) {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-foreground tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-                Sales Analytics
+                Excel-sior
               </h1>
-              <p className="text-xs text-muted-foreground font-medium">Real-time Data Dashboard</p>
+              <p className="text-xs text-muted-foreground font-medium">Excel-sior — Sales Analytics Dashboard</p>
             </div>
           </div>
           <Button
