@@ -1,72 +1,125 @@
-# Sales Performance Dashboard — Copilot Instructions
+# Excel-sior — Sales Performance Dashboard
 
-## Project Context
-Building a **Sales Performance Dashboard** comparing **2024 vs 2025** sales data across brands, outlets, vendors, and SKUs.
+## Communication Guidelines
+1. **Keep responses short and concise** — avoid lengthy explanations unless asked
+2. **Ask questions if requirements are unclear** before implementing
+3. **Only update documentation** in `docs/` folder and root `Readme.md`
 
-## Tech Stack
-- **Frontend:** Next.js + React + TypeScript
-- **Charts:** Recharts (via shadcn/ui chart components)
-- **Styling:** Tailwind CSS
-- **UI Components:** shadcn/ui
+## Project Overview
+Sales analytics dashboard comparing 2024 vs 2025 performance across brands, outlets, vendors, and SKUs. Supports CSV/Excel upload with custom pivot table parser.
 
-## Dataset Schema
-- **SAP Code**, **Description**, **Department (L1)**, **Brand**, **Base UOM**, **Pack Size**
-- **Regular Vendor Code/Name**, **Outlet Code/Name**
-- **Sales 2024**, **Sales 2025**, **Difference**, **Difference %**, **Performance** (Positive/Negative/Neutral)
-- **Promotion SKU** (Yes/No)
+**Tech Stack:** Next.js 16 (App Router) • React 19 • TypeScript • Tailwind CSS 4 • shadcn/ui • Recharts • pnpm
 
-## Core Calculations
+## Critical Architecture Patterns
+
+### Data Flow (3-Layer Pattern)
 ```
-Difference = Sales 2025 - Sales 2024
-Difference % = ((Sales 2025 - Sales 2024) / Sales 2024) * 100
-Performance = Diff% > 0 ? "Positive" : Diff% < 0 ? "Negative" : "Neutral"
+app/page.tsx → components/dashboard.tsx → components/data-view.tsx → Sales Components
+     ↓                    ↓                         ↓
+ Auth Gate          Upload Handler         Auto-detect Sales Data
 ```
 
-## Dashboard Structure
+**Key: `data-view.tsx` routes to `SalesDataView` when detecting `sales2024`, `sales2025`, `sapCode` columns**
 
-### KPI Cards (Top Row)
-- Total Sales 2024/2025, YoY Growth %, Total Difference
-- Top Brand, Worst Outlet, Active SKUs count
-
-### Charts (Middle Rows)
-- Line Chart: Sales trend 2024 vs 2025
-- Grouped Bar: Sales by Brand (2024 vs 2025)
-- Waterfall: Brand/outlet contribution to growth
-- Bar Chart: Top 10 products by growth
-- Pie/Donut: Sales share by Brand/Vendor
-- Heatmap: Growth % by Brand × Outlet
-
-### Data Table (Bottom)
-- Columns: SKU, Brand, Outlet, Sales 2024, Sales 2025, Diff, Diff %
-- Sortable, filterable, searchable
-
-### Filters (Sidebar)
-- Year, Brand, Vendor, Outlet, Department, Promotion SKU, Performance
-- Product search (SAP Code), Top N selector (5/10/20)
-
-## Design Principles
-1. **Interactivity:** All filters cross-filter charts and tables
-2. **Drilldown:** Click Brand → show SKUs and outlets
-3. **Visual Cues:** Green ↑ for positive, Red ↓ for negative growth
-4. **Responsive:** Desktop/tablet optimized
-5. **Export:** CSV/PDF download capabilities
-6. **Upload:** CSV file upload for data refresh
-
-## Component Patterns
-- Use shadcn/ui components: `Card`, `Table`, `Select`, `Chart`, `Badge`, `Button`
-- Chart components should use `recharts` library
-- Implement `React.useState` for filters, `useMemo` for calculations
-- Use TypeScript interfaces for type safety
-- Keep components modular and reusable
-
-## Data Hierarchy
+### State Management Pattern
+Every component uses this exact pattern:
+```tsx
+const [filters, setFilters] = useState<Record<string, any>>({})
+const filteredData = useMemo(() => {
+  return data.filter(row =>
+    Object.entries(filters).every(([key, value]) => /* filter logic */)
+  )
+}, [data, filters])
 ```
-Year → Brand → Product (SKU) → Outlet → Vendor
+**Always wrap expensive calculations in `useMemo` with proper dependencies**
+
+### Custom CSV Parser (`lib/csv-parser.ts`)
+Handles **pivot table format** where outlets are column headers:
+- First 17 columns: Product metadata (SAP, Brand, Vendor, etc.)
+- Remaining columns: 4 metrics per outlet (Sales 2024, Sales 2025, Diff, Diff %)
+- **Normalizes into flat rows** with `SalesDataRow` interface
+- Fallback to simple CSV parsing on error
+
+**Important:** See `parseSalesPivotCSV()` before modifying upload logic
+
+### Filter Hierarchy Pattern
+Department-driven cascade filtering in `sales-filter-panel.tsx`:
+```
+department → l2 → l3 → l4 → l5 → l6
+```
+Each level filters options for the next based on previous selections. See `getHierarchicalValues()`.
+
+### Component Composition
+```
+sales-data-view.tsx (layout orchestrator)
+├── sales-filter-panel.tsx (sidebar, hierarchical filters)
+├── sales-kpi-cards.tsx (aggregated metrics)
+├── sales-comparison-charts.tsx (recharts visualizations)
+├── sales-data-table.tsx (sortable table)
+└── export-panel.tsx (CSV/PDF/JSON export via jsPDF)
 ```
 
-## Code Style
-- Functional components with hooks
-- Type all props and data structures
-- Use Tailwind utility classes
-- Follow Next.js 14+ app router conventions
-- Implement proper loading and error states
+## Development Commands
+```bash
+pnpm dev          # Start dev server (Next.js 16)
+pnpm build        # Production build
+pnpm lint         # ESLint check
+```
+
+## TypeScript Conventions
+- **Absolute imports:** `@/components/*`, `@/lib/*`
+- **Type all props:** Use `interface ComponentProps` pattern
+- **Main data type:** `SalesDataRow` in `lib/csv-parser.ts`
+- **Strict mode enabled** — no implicit `any`
+
+## Styling Standards
+- **Tailwind 4** with `@tailwindcss/postcss`
+- **Theme variables:** Use semantic tokens (`foreground`, `muted`, `accent`, etc.)
+- **Responsive:** `md:` breakpoint for desktop/tablet split
+- **Glass morphism pattern:** `bg-card/50 backdrop-blur-xl` for headers
+
+## Key Files to Reference
+- `lib/csv-parser.ts` — Pivot table parsing logic
+- `components/sales-data-view.tsx` — Main dashboard layout
+- `components/sales-filter-panel.tsx` — Hierarchical filter implementation
+- `app/page.tsx` — Simple auth gate (username/password only)
+
+## Common Tasks
+
+### Adding New Filter Type
+1. Add state in `sales-filter-panel.tsx` (see `expandedSections` pattern)
+2. Update filter logic in `sales-data-view.tsx` `useMemo`
+3. Handle `_range` suffix for numeric ranges
+
+### Adding New Chart
+1. Create aggregation in `useMemo` (see `sales-comparison-charts.tsx`)
+2. Use Recharts components: `<ResponsiveContainer>` → `<BarChart>` → `<Bar>`, etc.
+3. Apply consistent color scheme: `#3b82f6` (2024), `#10b981` (2025)
+
+### Modifying CSV Upload
+1. Check `data-upload.tsx` `handleFile()` method
+2. Update `parseSalesPivotCSV()` for structure changes
+3. Test with `sample_data/Template -Sample.csv`
+
+## Data Schema (Normalized Output)
+From `SalesDataRow` interface:
+- **Product:** sapCode, description, brand, baseUOM, packSize, promotionSKU
+- **Hierarchy:** department, l2-l6 (6 classification levels)
+- **Vendor:** regularVendor, consignment
+- **Outlet:** outletCode, outletName
+- **Metrics:** sales2024, sales2025, difference, differencePercent, performance
+
+## Performance Optimization
+- **All data operations use `useMemo`** to prevent re-renders
+- **Filters compute once** per data/filter change
+- **Charts slice to top N** (e.g., `.slice(0, 10)`) before rendering
+- **Export operations** show loading state (`setIsExporting(true)`)
+
+## Export Functionality
+Supports 3 formats via `export-panel.tsx`:
+- **CSV:** Escaped commas/quotes, uses current date in filename
+- **PDF:** jsPDF + autotable, includes all columns
+- **JSON:** Stringified array of objects
+
+---
+**Note:** This is a client-side only app ("use client" everywhere). No server components or API routes.

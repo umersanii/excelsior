@@ -1,0 +1,76 @@
+# Excel-sior 📊
+
+> Modern sales analytics dashboard for comparing 2024 vs 2025 performance across brands, outlets, vendors, and SKUs.
+
+## Features
+
+- **Custom CSV Parser** — Handles pivot table format with automatic normalization
+- **Interactive Filters** — Hierarchical filtering (Department → L2 → L3 → L4 → L5 → L6)
+- **Visual Analytics** — KPI cards, comparison charts, trend analysis
+- **Multi-Format Export** — CSV, PDF, JSON with applied filters
+- **Responsive Design** — Optimized for desktop and tablet
+
+## Quick Start
+
+```bash
+# Install dependencies
+pnpm install
+
+# Start development server
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) and login with any credentials.
+
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router) • React 19 • TypeScript
+- **Styling:** Tailwind CSS 4 • shadcn/ui
+- **Charts:** Recharts
+- **Data:** Custom pivot table parser • XLSX support
+
+## Usage
+
+1. **Upload Data** — Drag & drop CSV/Excel file (see `sample_data/Template -Sample.csv`)
+2. **Apply Filters** — Use hierarchical filters to drill down by department, brand, outlet, etc.
+3. **Analyze** — View KPIs, charts comparing 2024 vs 2025 performance
+4. **Export** — Download filtered results in CSV, PDF, or JSON format
+
+## Project Structure
+
+```
+app/              # Next.js pages (auth gate)
+components/       # React components
+  ├── sales-*     # Sales-specific dashboard components
+  └── ui/         # shadcn/ui component library
+lib/              # Utilities
+  └── csv-parser.ts  # Custom pivot table parser
+docs/             # Documentation
+  ├── guide.md         # User guide
+  └── architecture.md  # Technical docs
+```
+
+## Data Format
+
+**Input:** Pivot table CSV with outlets as column headers  
+**Output:** Normalized flat structure with `SalesDataRow` interface
+
+See `lib/csv-parser.ts` for parsing logic and `docs/guide.md` for detailed format specifications.
+
+## Development
+
+```bash
+pnpm dev          # Start dev server
+pnpm build        # Production build
+pnpm lint         # Run ESLint
+```
+
+## Documentation
+
+- **[Quick Start Guide](docs/guide.md)** — Installation, usage, troubleshooting
+- **[Architecture](docs/architecture.md)** — Technical design, patterns, extensibility
+
+## License
+
+MIT
+
