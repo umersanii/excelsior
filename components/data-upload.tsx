@@ -40,28 +40,51 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
 
       return { headers, data: normalizedData }
     } catch (error) {
-      // Fallback to simple CSV parsing
+      // Fallback to simple CSV parsing with chunking for large files
       console.warn("⚠️ Custom parser failed, falling back to simple parser:", error)
       setProgress({ current: 30, total: 100, stage: 'Using fallback parser...' })
+      
       const lines = csvContent.trim().split("\n")
-      const headers = lines[0].split(",").map((h) => h.trim())
+      if (lines.length === 0) {
+        throw new Error("CSV file is empty")
+      }
 
-      const data = lines
-        .slice(1)
-        .map((line, idx) => {
-          if (idx % 1000 === 0) {
-            setProgress({ current: 30 + (idx / lines.length) * 70, total: 100, stage: `Processing row ${idx}...` })
-          }
+      const headers = lines[0].split(",").map((h) => h.trim())
+      const data: any[] = []
+      
+      // Process in chunks to avoid stack overflow with large files
+      const CHUNK_SIZE = 1000
+      const dataLines = lines.slice(1)
+      
+      for (let start = 0; start < dataLines.length; start += CHUNK_SIZE) {
+        const end = Math.min(start + CHUNK_SIZE, dataLines.length)
+        const chunk = dataLines.slice(start, end)
+        
+        setProgress({ 
+          current: 30 + Math.floor((start / dataLines.length) * 70), 
+          total: 100, 
+          stage: `Processing rows ${start}-${end}/${dataLines.length}...` 
+        })
+        
+        for (const line of chunk) {
+          if (!line || line.trim() === "") continue
+          
           const values = line.split(",").map((v) => v.trim())
           const row: any = {}
+          
           headers.forEach((header, i) => {
             const value = values[i]
             row[header] = isNaN(Number(value)) ? value : Number(value)
           })
-          return row
-        })
-        .filter((row) => Object.values(row).some((v) => v !== ""))
+          
+          // Only add rows with some data
+          if (Object.values(row).some((v) => v !== "")) {
+            data.push(row)
+          }
+        }
+      }
 
+      setProgress({ current: 100, total: 100, stage: 'Complete' })
       return { headers, data }
     }
   }
