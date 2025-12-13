@@ -16,8 +16,8 @@ export default function SalesKpiCards({ data }: SalesKpiCardsProps) {
         yoyGrowth: 0,
         totalDifference: 0,
         topBrand: "N/A",
-        worstOutlet: "N/A",
-        activeSKUs: 0,
+        uniqueBarcodes: 0,
+        uniqueSAPCodes: 0,
       }
     }
 
@@ -35,25 +35,9 @@ export default function SalesKpiCards({ data }: SalesKpiCardsProps) {
     })
     const topBrand = Object.entries(brandSales).sort(([, a], [, b]) => b - a)[0]?.[0] || "N/A"
 
-    // Worst outlet by growth
-    const outletGrowth: Record<string, { sales24: number; sales25: number }> = {}
-    data.forEach((row) => {
-      const outlet = row.outletName || "Unknown"
-      outletGrowth[outlet] = {
-        sales24: (outletGrowth[outlet]?.sales24 || 0) + (row.sales2024 || 0),
-        sales25: (outletGrowth[outlet]?.sales25 || 0) + (row.sales2025 || 0),
-      }
-    })
-    const worstOutlet =
-      Object.entries(outletGrowth)
-        .map(([name, vals]) => ({
-          name,
-          growth: vals.sales24 > 0 ? ((vals.sales25 - vals.sales24) / vals.sales24) * 100 : 0,
-        }))
-        .sort((a, b) => a.growth - b.growth)[0]?.name || "N/A"
-
-    // Active SKUs
-    const activeSKUs = new Set(data.map((row) => row.sapCode)).size
+    // Unique Barcodes and SAP Codes
+    const uniqueBarcodes = new Set(data.map((row) => row.barcode).filter(Boolean)).size
+    const uniqueSAPCodes = new Set(data.map((row) => row.sapCode).filter(Boolean)).size
 
     return {
       sales2024,
@@ -61,8 +45,8 @@ export default function SalesKpiCards({ data }: SalesKpiCardsProps) {
       yoyGrowth,
       totalDifference,
       topBrand,
-      worstOutlet,
-      activeSKUs,
+      uniqueBarcodes,
+      uniqueSAPCodes,
     }
   }, [data])
 
@@ -93,8 +77,8 @@ export default function SalesKpiCards({ data }: SalesKpiCardsProps) {
       <StatCard label="YoY Growth %" value={kpis.yoyGrowth} format="percentage" />
       <StatCard label="Total Difference" value={kpis.totalDifference} />
       <StatCard label="Top Brand" value={kpis.topBrand} />
-      <StatCard label="Worst Outlet" value={kpis.worstOutlet} />
-      <StatCard label="Active SKUs" value={kpis.activeSKUs} />
+      <StatCard label="Barcodes" value={kpis.uniqueBarcodes} />
+      <StatCard label="SAP Codes" value={kpis.uniqueSAPCodes} />
     </div>
   )
 }

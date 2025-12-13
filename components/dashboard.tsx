@@ -23,10 +23,7 @@ export default function Dashboard({ onLogout }: DashboardProps) {
       <header className="border-b border-border bg-card/50 backdrop-blur-xl sticky top-0 z-40">
         <div className="px-8 py-6 flex items-center justify-between max-w-7xl mx-auto w-full">
           <div className="flex items-center gap-4">
-            <img src="/logo.png" alt="Excel-sior" className="h-12 w-auto" />
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Sales Analytics Dashboard</p>
-            </div>
+            <img src="/logo.png" alt="Excel-sior" className="h-20 w-auto" />
           </div>
           <Button
             onClick={onLogout}

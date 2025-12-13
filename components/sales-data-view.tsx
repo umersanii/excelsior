@@ -16,7 +16,6 @@ interface SalesDataViewProps {
 
 export default function SalesDataView({ data, columns, onNewUpload }: SalesDataViewProps) {
   const [filters, setFilters] = useState<Record<string, any>>({})
-  const [activeTab, setActiveTab] = useState<"overview" | "table">("overview")
   const [showFilters, setShowFilters] = useState(true)
 
   // Refs for PDF export
@@ -101,48 +100,23 @@ export default function SalesDataView({ data, columns, onNewUpload }: SalesDataV
             {showFilters ? "Hide" : "Show"} Filters
           </button>
 
-          {/* Tabs */}
-          <div className="flex gap-1 border-b border-border">
-            <button
-              onClick={() => setActiveTab("overview")}
-              className={`px-4 py-3 text-sm font-semibold transition-all relative ${
-                activeTab === "overview" ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Overview
-              {activeTab === "overview" && (
-                <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-accent via-accent to-transparent rounded-t-lg" />
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab("table")}
-              className={`px-4 py-3 text-sm font-semibold transition-all relative ${
-                activeTab === "table" ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Data Table
-              {activeTab === "table" && (
-                <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-accent via-accent to-transparent rounded-t-lg" />
-              )}
-            </button>
-          </div>
-
           {/* Content */}
-          {activeTab === "overview" ? (
-            <div className="space-y-8">
-              {/* KPI Cards - Row 1 */}
-              <div ref={kpisRef}>
-                <SalesKpiCards data={filteredData} />
-              </div>
-
-              {/* Charts - Row 2, 3, 4 */}
-              <div ref={chartsRef}>
-                <SalesComparisonCharts data={filteredData} />
-              </div>
+          <div className="space-y-8">
+            {/* KPI Cards */}
+            <div ref={kpisRef}>
+              <SalesKpiCards data={filteredData} />
             </div>
-          ) : (
-            <SalesDataTable data={filteredData} columns={columns} />
-          )}
+
+            {/* Charts */}
+            <div ref={chartsRef}>
+              <SalesComparisonCharts data={filteredData} />
+            </div>
+
+            {/* Data Table */}
+            <div>
+              <SalesDataTable data={filteredData} columns={columns} />
+            </div>
+          </div>
         </div>
       </div>
     </div>

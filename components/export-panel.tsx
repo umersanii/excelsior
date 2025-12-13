@@ -107,7 +107,7 @@ export default function ExportPanel({ data, columns, chartsRef, kpisRef }: Expor
 
       // Add logo
       try {
-        const logoPath = "/logo_tagline.png"
+        const logoPath = "/logo.png"
         const logoImg = await fetch(logoPath).then(r => r.blob()).then(blob => {
           return new Promise<string>((resolve) => {
             const reader = new FileReader()

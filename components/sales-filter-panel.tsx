@@ -16,6 +16,7 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
   const [isExpanded, setIsExpanded] = useState(true)
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     general: true,
+    vendor: true,
     levels: false,
     products: true,
     performance: false,
@@ -24,10 +25,28 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
   const [numericRanges, setNumericRanges] = useState<Record<string, { min: string; max: string }>>({})
   const [searchTerms, setSearchTerms] = useState<Record<string, string>>({})
 
+  // Pre-compute vendor list with both name and ID for fast lookups
+  const vendorList = useMemo(() => {
+    const vendors = new Map<string, { name: string; id: string }>();
+    const seen = new Set<string>();
+
+    data.forEach((row) => {
+      if (row.regularVendor && !seen.has(row.regularVendor)) {
+        vendors.set(row.regularVendor.toLowerCase(), {
+          name: row.regularVendor,
+          id: row.vendorId || "",
+        });
+        seen.add(row.regularVendor);
+      }
+    });
+
+    return Array.from(vendors.values());
+  }, [data])
+
   // Memoize unique values extraction to prevent recalculation
   const uniqueValueCache = useMemo(() => {
     const cache: Record<string, any[]> = {}
-    const columns = ["brand", "regularVendor", "outletName", "department", "l2", "l3", "l4", "l5", "l6",
+    const columns = ["brand", "regularVendor", "department", "l2", "l3", "l4", "l5", "l6",
                      "promotionSKU", "sapCode", "packSize", "baseUOM", "performance"]
 
     columns.forEach(column => {
@@ -110,10 +129,13 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
       title: "General Filters",
       filters: [
         { label: "Brand", column: "brand" },
-        { label: "Vendor", column: "regularVendor" },
-        { label: "Outlet", column: "outletName" },
         { label: "Department", column: "department" },
       ],
+    },
+    {
+      id: "vendor",
+      title: "Vendor Search",
+      isVendorSearch: true,
     },
     {
       id: "levels",
@@ -172,9 +194,24 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
             </span>
           )}
         </div>
-        <ChevronDown
-          className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${isExpanded ? "" : "-rotate-90"}`}
-        />
+        <div className="flex items-center gap-2">
+          {Object.keys(filters).length > 0 && (
+            <Button
+              onClick={(e) => {
+                e.stopPropagation()
+                onFiltersChange({})
+                setNumericRanges({})
+              }}
+              variant="outline"
+              className="h-6 px-2 bg-transparent hover:bg-destructive/10 text-foreground border-border/50 text-xs font-semibold"
+            >
+              Clear
+            </Button>
+          )}
+          <ChevronDown
+            className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${isExpanded ? "" : "-rotate-90"}`}
+          />
+        </div>
       </button>
 
       {isExpanded && (
@@ -193,7 +230,85 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
 
               {expandedSections[section.id] && (
                 <div className="space-y-3 ml-1">
-                  {"filters" in section &&
+                  {/* Special Vendor Search */}
+                  {"isVendorSearch" in section && section.isVendorSearch && (
+                    <div className="space-y-3">
+                      <div className="p-3 bg-muted/30 rounded border border-border/50 space-y-3">
+                        <div>
+                          <label className="text-xs font-medium text-foreground mb-2 block">Search by Name or ID</label>
+                          <Input
+                            type="text"
+                            placeholder="Enter vendor name or ID..."
+                            value={searchTerms["vendor"] || ""}
+                            onChange={(e) => {
+                              setSearchTerms({ ...searchTerms, vendor: e.target.value });
+                            }}
+                            className="h-8 text-xs bg-background/50"
+                          />
+                        </div>
+
+                        {(() => {
+                          const searchValue = searchTerms["vendor"]?.toLowerCase().trim() || "";
+                          const matchingVendors = searchValue
+                            ? vendorList.filter(vendor =>
+                                vendor.name.toLowerCase().includes(searchValue) ||
+                                vendor.id.toLowerCase().includes(searchValue)
+                              )
+                            : vendorList.slice(0, 8); // Show first 8 by default
+
+                          return (
+                            <div>
+                              {matchingVendors.length > 0 ? (
+                                <div className="space-y-2">
+                                  <div className="text-xs text-muted-foreground font-medium">
+                                    {searchValue ? `${matchingVendors.length} vendor${matchingVendors.length > 1 ? "s" : ""} found` : `Showing 8 of ${vendorList.length} vendors`}
+                                  </div>
+                                  <div className="flex flex-wrap gap-2">
+                                    {matchingVendors.map((vendor) => (
+                                      <button
+                                        key={vendor.name}
+                                        onClick={() => {
+                                          const current = filters.regularVendor || [];
+                                          const newValues = current.includes(vendor.name)
+                                            ? current.filter((v: any) => v !== vendor.name)
+                                            : [...current, vendor.name];
+
+                                          const newFilters = { ...filters };
+                                          if (newValues.length === 0) {
+                                            delete newFilters.regularVendor;
+                                          } else {
+                                            newFilters.regularVendor = newValues;
+                                          }
+                                          onFiltersChange(newFilters);
+                                        }}
+                                        className={`px-2.5 py-1.5 rounded text-xs font-medium transition-all duration-200 ${
+                                          filters.regularVendor?.includes(vendor.name)
+                                            ? "bg-accent text-accent-foreground shadow-md"
+                                            : "bg-muted text-muted-foreground hover:bg-muted/80 border border-transparent hover:border-border"
+                                        }`}
+                                        title={vendor.id ? `ID: ${vendor.id}` : "No ID"}
+                                      >
+                                        {vendor.name.substring(0, 20)}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  {searchValue && matchingVendors.length > 8 && (
+                                    <div className="text-xs text-muted-foreground">
+                                      +{matchingVendors.length - 8} more
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="text-xs text-destructive">
+                                  No vendors found matching "{searchValue}"
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                  )}                  {"filters" in section &&
                     section.filters &&
                     section.filters.map((filter) => {
                       const columnExists = data.some((row) => row[filter.column] !== undefined)
@@ -238,15 +353,13 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
                       return (
                         <div key={filter.column}>
                           <label className="text-xs text-muted-foreground mb-2 block font-medium">{filter.label}</label>
-                          {uniqueValues.length > 8 && (
-                            <Input
-                              type="text"
-                              placeholder="Search..."
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerms({ ...searchTerms, [filter.column]: e.target.value })}
-                              className="h-7 text-xs mb-2 bg-background/50"
-                            />
-                          )}
+                          <Input
+                            type="text"
+                            placeholder="Search..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerms({ ...searchTerms, [filter.column]: e.target.value })}
+                            className="h-7 text-xs mb-2 bg-background/50"
+                          />
                           <div className="flex flex-wrap gap-2">
                             {(filtered as string[]).slice(0, 8).map((value) => (
                               <button
@@ -310,19 +423,6 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
               )}
             </div>
           ))}
-
-          {Object.keys(filters).length > 0 && (
-            <Button
-              onClick={() => {
-                onFiltersChange({})
-                setNumericRanges({})
-              }}
-              variant="outline"
-              className="w-full bg-background/50 hover:bg-destructive/10 text-foreground border-border/50 text-xs font-semibold mt-4"
-            >
-              Clear All Filters
-            </Button>
-          )}
         </div>
       )}
     </Card>

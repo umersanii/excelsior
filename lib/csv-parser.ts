@@ -10,6 +10,7 @@ export interface SalesDataRow {
   baseUOM: string
   orderUOM: string
   packSize: string
+  vendorId: string
   regularVendor: string
   brand: string
   promotionSKU: string
@@ -193,6 +194,7 @@ function parseFlatFormat(
       baseUOM: "", // Not in flat format
       orderUOM: "", // Not in flat format
       packSize: "", // Not in flat format
+      vendorId: values[colMap.vendorNum]?.toString().trim() || "",
       regularVendor: values[colMap.vendorName]?.toString().trim() || "",
       brand: values[colMap.brand]?.toString().trim() || "",
       promotionSKU: values[colMap.promo]?.toString().trim() || "",
@@ -256,9 +258,9 @@ function parsePivotFormat(
   console.log('Total cells in outlet row:', outletHeaderCells.length);
   console.log('Total cells in metric row:', metricHeaderCells.length);
 
-  // First 17 columns are product info (SAP, Barcode, Description, Base UOM, Order UOM, Pack Size,
-  // Regular Vendor, Brand, Promotion SKU, L1-L6, Consignment, Creation Date)
-  const PRODUCT_COLUMNS = 17;
+  // First 18 columns are product info (SAP, Barcode, Description, Base UOM, Order UOM, Pack Size,
+  // Vendor ID, Regular Vendor, Brand, Promotion SKU, L1-L6, Consignment, Creation Date)
+  const PRODUCT_COLUMNS = 18;
   const productHeaders = metricHeaderCells.slice(0, PRODUCT_COLUMNS);
   console.log('Product headers:', productHeaders.slice(0, 10));
 
@@ -267,7 +269,7 @@ function parsePivotFormat(
   // For some outlets, the name may be repeated across multiple cells due to CSV formatting
   const outlets: string[] = [];
   const seenOutlets = new Set<string>();
-  
+
   // Start from column 21 (first outlet) and iterate every 4 columns
   for (let i = PRODUCT_COLUMNS + 4; i < outletHeaderCells.length; i += 4) {
     const outletName = outletHeaderCells[i]?.trim();
@@ -310,7 +312,7 @@ function parsePivotFormat(
       continue;
     }
 
-    // Extract product information (first 17 columns)
+    // Extract product information (first 18 columns)
     const [
       sapCode,
       barcode,
@@ -318,6 +320,7 @@ function parsePivotFormat(
       baseUOM,
       orderUOM,
       packSize,
+      vendorId,
       regularVendor,
       brand,
       promotionSKU,
@@ -377,6 +380,7 @@ function parsePivotFormat(
         baseUOM: baseUOM?.toString().trim() || "",
         orderUOM: orderUOM?.toString().trim() || "",
         packSize: packSize?.toString().trim() || "",
+        vendorId: vendorId?.toString().trim() || "",
         regularVendor: regularVendor?.toString().trim() || "",
         brand: brand?.toString().trim() || "",
         promotionSKU: promotionSKU?.toString().trim() || "",
