@@ -66,11 +66,11 @@ export default function AbstractedSalesDataView({
             <p className="text-muted-foreground text-sm">2024 vs 2025 year-over-year analysis</p>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <ExportPanel 
-              data={filteredData} 
-              columns={columns} 
-              chartsRef={chartsRef as RefObject<HTMLDivElement>} 
-              kpisRef={kpisRef as RefObject<HTMLDivElement>} 
+            <ExportPanel
+              data={filteredData}
+              columns={columns}
+              chartsRef={chartsRef as RefObject<HTMLDivElement>}
+              kpisRef={kpisRef as RefObject<HTMLDivElement>}
             />
             <Button
               onClick={onNewUpload}

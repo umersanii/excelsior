@@ -1,9 +1,9 @@
 /**
  * TEMPLATE: Creating a New Dashboard Domain
- * 
+ *
  * This file shows how to create a completely new dashboard for a different domain
  * (e.g., Inventory, Marketing, Customer, etc.) using the abstracted architecture.
- * 
+ *
  * Copy this file and customize for your domain.
  */
 

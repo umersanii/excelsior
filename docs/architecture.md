@@ -2,12 +2,15 @@
 
 ## System Overview
 
-Excel-sior is a client-side sales analytics dashboard built with Next.js 16 App Router. The application processes pivot table CSV data, normalizes it into a flat structure, and provides interactive visualizations comparing 2024 vs 2025 sales performance.
+Excel-sior is a client-side sales analytics dashboard built with Next.js 16 App Router. The application features a **fully abstracted, configuration-driven architecture** that enables creating new dashboards by changing config files, not component code.
 
 **Key Characteristics:**
-- Fully client-side (no backend APIs)
+- Fully client-side (no backend APIs required)
 - Single-page application with state-based routing
 - Supports custom pivot table format with normalization
+- **Configuration-driven** — All KPIs, filters, and charts defined in configs
+- **Reusable components** — Generic components work with any domain
+- **Type-safe** — Full TypeScript support with configuration validation
 
 ## Technology Stack
 
@@ -33,11 +36,41 @@ Excel-sior is a client-side sales analytics dashboard built with Next.js 16 App 
 - **Favicon** — Custom logo icon for browser tabs
 
 ### Performance Optimizations
+- **Memoization** — All calculations wrapped in useMemo
+- **Data Sampling** — Chart aggregations sample large datasets (>5000 rows)
+- **Lazy Filtering** — Filter options computed only on demand
 - **Progressive Loading** — Real-time progress updates during file parsing
-- **Memoization** — Cached filter options and computed values
-- **Virtual Scrolling** — Infinite scroll with lazy rendering for large datasets
-- **Data Sampling** — Chart aggregations use sampled data for 10k+ row datasets
-- **Early Filtering** — Skip empty sales data during normalization
+- **Unique Value Caching** — Cache refreshed only when data changes
+
+## Architecture Pattern: 3-Layer Abstraction
+
+The entire dashboard is built on a **3-layer abstraction pattern**:
+
+### Layer 1: Configuration (`lib/config/`)
+Defines WHAT your dashboard contains (KPIs, filters, charts)
+```
+├── kpi-config.ts          # KPI definitions (metrics, calculations)
+├── filter-config.ts       # Filter definitions (fields, hierarchy)
+├── chart-config.ts        # Chart definitions (type, data prep)
+└── index.ts               # Central export point
+```
+
+### Layer 2: Utilities (`lib/`)
+Provides reusable functions for data operations
+```
+├── aggregation.ts         # groupAndSum, calculateStats, etc.
+├── filter-utils.ts        # applyFilters, getUniqueValues, etc.
+└── csv-parser.ts          # CSV/Excel parsing (existing)
+```
+
+### Layer 3: Components (`components/`)
+Renders UI based on configurations (no hardcoded logic)
+```
+├── generic-kpi-cards.tsx      # Renders any KPI config
+├── generic-filter-panel.tsx   # Renders any filter config
+├── generic-chart.tsx          # Renders any chart config
+└── sales-data-view.tsx        # Example: sales dashboard
+```
 
 ## Application Architecture
 
@@ -567,3 +600,120 @@ Generates optimized static export in `.next/`
 - Virtual scrolling for large tables
 - Incremental data loading
 - IndexedDB caching
+
+## Configuration-Driven Abstraction (NEW!)
+
+### Overview
+The entire dashboard has been refactored to use a **configuration-driven architecture**. This means you can:
+- Create new dashboards by changing configs, not code
+- Add new KPIs, filters, and charts without touching components
+- Reuse the same components across different domains
+
+### How It Works
+
+**Before (Hardcoded):**
+```tsx
+// All logic mixed in component
+const kpis = useMemo(() => {
+  return {
+    sales2024: data.reduce(...), // Your secret formula
+    sales2025: data.reduce(...),
+    // ... many more calculations
+  }
+}, [data])
+return <div>{/* render KPIs */}</div>
+```
+
+**After (Configuration):**
+```tsx
+// Config defines KPIs
+const kpiConfig = {
+  kpis: [
+    {
+      id: "sales2024",
+      label: "Sales 2024",
+      calculate: (data) => data.reduce(...) // Same logic, but configurable
+    }
+  ]
+}
+
+// Component just renders config
+<GenericKPICards data={data} config={kpiConfig} />
+```
+
+### Creating New Dashboards
+
+Copy `lib/config/TEMPLATE-domain-config.ts` and create a new domain:
+
+```typescript
+// lib/config/inventory-config.ts
+export const inventoryKPIConfig: KPIConfig = {
+  kpis: [
+    { id: "stock-level", label: "Stock Level", /* ... */ },
+    { id: "reorder-rate", label: "Reorder Rate", /* ... */ },
+  ]
+}
+
+export const inventoryFilterConfig: FilterConfig = {
+  fields: [
+    { key: "warehouse", label: "Warehouse", type: "multi-select" },
+    /* ... */
+  ]
+}
+```
+
+Then use in a component:
+```tsx
+<GenericKPICards data={data} config={inventoryKPIConfig} />
+<GenericFilterPanel data={data} config={inventoryFilterConfig} {...} />
+```
+
+### Benefits
+
+✅ **Easy to Extend** — Add metrics/filters/charts by editing config  
+✅ **Reusable Components** — One set of components, many dashboards  
+✅ **Type-Safe** — TypeScript validates all configurations  
+✅ **Maintainable** — Clear separation of concerns  
+✅ **Secure** — Prepares you for moving logic to backend  
+✅ **Scalable** — Add unlimited dashboards without code duplication  
+
+### Configuration Files
+
+| File | Purpose |
+|------|---------|
+| `lib/config/kpi-config.ts` | Define KPI metrics (sales, growth %, etc.) |
+| `lib/config/filter-config.ts` | Define available filters and hierarchies |
+| `lib/config/chart-config.ts` | Define chart types and data transformations |
+| `lib/config/TEMPLATE-domain-config.ts` | Template for creating new domains |
+
+### Generic Components
+
+| Component | Purpose |
+|-----------|---------|
+| `GenericKPICards` | Renders KPI cards based on config |
+| `GenericFilterPanel` | Renders filters based on config |
+| `GenericChart` | Renders charts based on config |
+
+### Utility Functions
+
+**Aggregation (`lib/aggregation.ts`):**
+- `groupAndSum()` — Group by field and sum values
+- `groupByHierarchy()` — Multi-level grouping
+- `addDerivedMetrics()` — Calculate differences and percentages
+- `calculateStats()` — Min, max, avg, median, etc.
+- `createPivotTable()` — Create pivot table from flat data
+
+**Filtering (`lib/filter-utils.ts`):**
+- `applyFilters()` — Apply multiple filters efficiently
+- `getUniqueValues()` — Get filter options for a field
+- `getHierarchicalUniqueValues()` — Get filtered options based on hierarchy
+- `isValidFilterValue()` — Validate filter input
+- `countFiltered()` — Count results with active filters
+
+### Documentation
+
+See these files for detailed guidance:
+- **[Abstraction Guide](abstraction-guide.md)** — Detailed how-to for extending
+- **[Abstraction Quick Reference](ABSTRACTION-README.md)** — Quick examples
+- **[Abstraction Summary](../ABSTRACTION-SUMMARY.md)** — What was abstracted and why
+

@@ -197,9 +197,41 @@ sample_data/      # Example CSV files
 - Filter data before viewing charts/tables
 - Export to CSV and open in Excel for massive datasets (500k+ rows)
 
+## Architecture & Abstraction
+
+### What is the Abstraction Layer?
+
+The dashboard is built on a **configuration-driven architecture**. This means:
+- **KPIs** (metrics) are defined in config files, not hardcoded
+- **Filters** are configured, not manually built
+- **Charts** are defined with data transformation functions
+
+### Why Does This Matter?
+
+1. **Easy to Extend** — Add new metrics, filters, or charts by editing config files
+2. **Reusable Components** — Same components work for any domain (Sales, Inventory, Marketing)
+3. **Type-Safe** — Full TypeScript support catches errors early
+4. **Maintainable** — Clear separation between business logic and UI
+
+### For Developers: Creating New Dashboards
+
+See [Abstraction Guide](abstraction-guide.md) for:
+- How to add new KPIs
+- How to add new filters
+- How to add new charts
+- How to create a completely new dashboard
+
+**Quick Start:**
+1. Copy `lib/config/TEMPLATE-domain-config.ts`
+2. Fill in your KPIs, filters, and charts
+3. Use generic components in your view
+4. Your new dashboard is ready!
+
 ## Tips
 
 - **File size:** Works best with datasets under 50MB
 - **Browser:** Chrome/Edge recommended for best performance
 - **Export:** Apply filters before exporting to reduce file size
 - **Navigation:** Use breadcrumb filters to quickly drill down hierarchies
+- **Extending:** See [Abstraction Guide](abstraction-guide.md) to add custom dashboards
+
