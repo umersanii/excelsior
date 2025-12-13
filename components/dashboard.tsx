@@ -23,14 +23,9 @@ export default function Dashboard({ onLogout }: DashboardProps) {
       <header className="border-b border-border bg-card/50 backdrop-blur-xl sticky top-0 z-40">
         <div className="px-8 py-6 flex items-center justify-between max-w-7xl mx-auto w-full">
           <div className="flex items-center gap-4">
-            <div className="w-10 h-10 bg-gradient-to-br from-accent to-accent/70 rounded-xl flex items-center justify-center shadow-lg">
-              <span className="text-xl">📊</span>
-            </div>
+            <img src="/logo.png" alt="Excel-sior" className="h-12 w-auto" />
             <div>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-                Excel-sior
-              </h1>
-              <p className="text-xs text-muted-foreground font-medium">Excel-sior — Sales Analytics Dashboard</p>
+              <p className="text-xs text-muted-foreground font-medium">Sales Analytics Dashboard</p>
             </div>
           </div>
           <Button

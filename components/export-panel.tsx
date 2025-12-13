@@ -15,7 +15,7 @@ interface ExportPanelProps {
 
 export default function ExportPanel({ data, columns, chartsRef, kpisRef }: ExportPanelProps) {
   const [isExporting, setIsExporting] = useState(false)
-  const [exportFormat, setExportFormat] = useState<"csv" | "pdf" | "json" | null>(null)
+  const [exportFormat, setExportFormat] = useState<"csv" | "pdf" | null>(null)
 
   // Calculate KPI metrics for PDF
   const kpis = useMemo(() => {
@@ -107,7 +107,7 @@ export default function ExportPanel({ data, columns, chartsRef, kpisRef }: Expor
 
       // Add logo
       try {
-        const logoPath = "/assets/logo_tagline.png"
+        const logoPath = "/logo_tagline.png"
         const logoImg = await fetch(logoPath).then(r => r.blob()).then(blob => {
           return new Promise<string>((resolve) => {
             const reader = new FileReader()
@@ -390,29 +390,6 @@ export default function ExportPanel({ data, columns, chartsRef, kpisRef }: Expor
     }
   }
 
-  const exportToJSON = () => {
-    if (data.length === 0) return
-
-    setIsExporting(true)
-    try {
-      const json = JSON.stringify(data, null, 2)
-      const blob = new Blob([json], { type: "application/json;charset=utf-8;" })
-      const link = document.createElement("a")
-      const url = URL.createObjectURL(blob)
-
-      link.setAttribute("href", url)
-      link.setAttribute("download", `sales-data-${new Date().toISOString().split("T")[0]}.json`)
-      link.style.visibility = "hidden"
-
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-    } finally {
-      setIsExporting(false)
-      setExportFormat(null)
-    }
-  }
-
   return (
     <div className="flex gap-2 flex-wrap items-center">
       <Button
@@ -428,13 +405,6 @@ export default function ExportPanel({ data, columns, chartsRef, kpisRef }: Expor
         className="bg-accent hover:bg-accent/90 text-accent-foreground"
       >
         {isExporting && exportFormat === "pdf" ? "Generating PDF..." : "📄 Export PDF Report"}
-      </Button>
-      <Button
-        onClick={exportToJSON}
-        disabled={isExporting || data.length === 0}
-        className="bg-secondary hover:bg-secondary/90 text-secondary-foreground"
-      >
-        {isExporting && exportFormat === "json" ? "Exporting..." : "💾 Export JSON"}
       </Button>
       {isExporting && exportFormat === "pdf" && (
         <span className="text-sm text-muted-foreground ml-2">Capturing visualizations...</span>

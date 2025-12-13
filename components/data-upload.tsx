@@ -66,18 +66,6 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
     }
   }
 
-  const parseJSON = (jsonContent: string) => {
-    const parsed = JSON.parse(jsonContent)
-    if (!Array.isArray(parsed)) {
-      throw new Error("JSON must contain an array of objects")
-    }
-    if (parsed.length === 0) {
-      throw new Error("JSON array is empty")
-    }
-    const headers = Object.keys(parsed[0])
-    return { headers, data: parsed }
-  }
-
   const parseXLSX = (arrayBuffer: ArrayBuffer) => {
     setProgress({ current: 0, total: 100, stage: 'Reading Excel file...' })
 
@@ -125,16 +113,6 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
         const parsed = parseCSV(content)
         headers = parsed.headers
         data = parsed.data
-      } else if (file.name.endsWith(".json")) {
-        const content = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = (e) => resolve(e.target?.result as string)
-          reader.onerror = () => reject(new Error("Failed to read file"))
-          reader.readAsText(file)
-        })
-        const parsed = parseJSON(content)
-        headers = parsed.headers
-        data = parsed.data
       } else if (file.name.endsWith(".xlsx") || file.name.endsWith(".xls")) {
         const arrayBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
           const reader = new FileReader()
@@ -146,7 +124,7 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
         headers = parsed.headers
         data = parsed.data
       } else {
-        throw new Error("Unsupported file format. Please use CSV, JSON, or XLSX.")
+        throw new Error("Unsupported file format. Please use CSV or XLSX.")
       }
 
       if (data.length === 0) {
@@ -184,7 +162,7 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
       <div className="p-12">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Upload Your Data</h2>
-          <p className="text-muted-foreground text-sm">Drag and drop your CSV, JSON, or XLSX file to begin analysis</p>
+          <p className="text-muted-foreground text-sm">Drag and drop your CSV or XLSX file to begin analysis</p>
         </div>
 
         <div
@@ -241,7 +219,7 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".csv,.json,.xlsx,.xls"
+          accept=".csv,.xlsx,.xls"
           onChange={(e) => {
             const file = e.target.files?.[0]
             if (file) handleFile(file)
@@ -250,12 +228,9 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
           disabled={isLoading}
         />
 
-        <div className="mt-8 grid grid-cols-4 gap-4">
+        <div className="mt-8 grid grid-cols-3 gap-4">
           <div className="p-3 bg-muted rounded-lg border border-border">
             <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">CSV Support</p>
-          </div>
-          <div className="p-3 bg-muted rounded-lg border border-border">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">JSON Support</p>
           </div>
           <div className="p-3 bg-muted rounded-lg border border-border">
             <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">XLSX Support</p>

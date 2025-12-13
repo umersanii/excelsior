@@ -39,11 +39,8 @@ export default function LoginForm({ onLogin }: LoginFormProps) {
           {/* Header */}
           <div className="mb-8 text-center">
             <div className="flex items-center justify-center mb-4">
-              <div className="w-10 h-10 bg-primary rounded flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-lg">📊</span>
-              </div>
+              <img src="/logo_tagline.png" alt="Excel-sior" className="h-16 w-auto" />
             </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2 tracking-tight">Excel-sior</h1>
             <p className="text-muted-foreground text-sm">Access your sales insights</p>
           </div>
 
