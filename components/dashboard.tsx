@@ -21,9 +21,9 @@ export default function Dashboard({ onLogout }: DashboardProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="border-b border-border bg-card/50 backdrop-blur-xl sticky top-0 z-40">
-        <div className="px-8 py-6 flex items-center justify-between max-w-7xl mx-auto w-full">
+        <div className="px-8 py-5 flex items-center justify-between max-w-7xl mx-auto w-full">
           <div className="flex items-center gap-4">
-            <img src="/logo.png" alt="Excel-sior" className="h-20 w-auto" />
+            <img src="/logo.png" alt="Excel-sior" className="h-14 md:h-16 w-auto object-contain" />
           </div>
           <Button
             onClick={onLogout}

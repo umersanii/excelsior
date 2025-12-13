@@ -74,6 +74,13 @@ pnpm lint         # Run ESLint
 - **[Quick Start Guide](docs/guide.md)** — Installation, usage, troubleshooting
 - **[Architecture](docs/architecture.md)** — Technical design, patterns, extensibility
 
+## TODO
+
+- Add brand/department share donut comparisons (2024 vs 2025)
+- Add outlet performance leaderboard with YoY delta toggle
+- Add contribution vs growth scatter (share vs YoY%, bubble size = 2025 sales)
+- Add difference-percent distribution histogram to spot tails
+
 ## License
 
 MIT

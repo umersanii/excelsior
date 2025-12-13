@@ -51,24 +51,20 @@ Visit `http://localhost:3000` to access the dashboard.
 - Each level filters based on previous selections
 
 **Available Filters:**
-- Brand, Vendor, Outlet
+- Brand, Vendor (search by name or ID with selectable chips)
 - Promotion SKU (Yes/No)
 - Performance (Positive/Negative/Neutral)
 - Numeric ranges (Sales 2024, Sales 2025, Difference)
 - Product search (SAP Code)
 
-### 4. View Analytics
-**Overview Tab:**
-- KPI cards showing totals, growth %, top/worst performers
-- Charts comparing 2024 vs 2025 performance
-- Brand analysis, product rankings
+**Clear All:** Button sits next to the "Filters" heading in the panel header for quick reset.
 
-**Table Tab:**
-- Sortable data table with all metrics
-- Click column headers to sort
-- **Virtual scrolling** for smooth performance with large datasets
-- **Load more** button to progressively load data (100 rows at a time)
-- Shows filtered results
+### 4. View Analytics
+**Dashboard View (single view):**
+- KPI cards showing totals, growth %, top brand, barcode count, SAP count
+- Charts comparing 2024 vs 2025 performance and rankings
+- Sortable data table with current filters applied (no separate tab)
+- Column header sorting and virtual scrolling for large datasets
 
 ### 5. Export Data
 Choose format:
@@ -102,8 +98,8 @@ Downloads use format: `excel-sior-report-YYYY-MM-DD.pdf` or `sales-data-YYYY-MM-
 ## Branding & Assets
 
 **Logo Files:**
-- `public/logo.png` — Main logo (dashboard header, favicon)
-- `public/logo_tagline.png` — Logo with tagline (login page, PDF reports)
+- `public/logo.png` — Main logo (dashboard header, favicon, PDF export)
+- `public/logo_tagline.png` — Logo with tagline (login page)
 
 **Theme:** Forced light mode for consistent brand presentation
 
