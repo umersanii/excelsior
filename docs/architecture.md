@@ -271,7 +271,7 @@ export interface SalesDataRow {
 **XLSX Parsing (data-upload.tsx):**
 ```typescript
 // Optimized XLSX read with dense mode
-const workbook = XLSX.read(new Uint8Array(arrayBuffer), { 
+const workbook = XLSX.read(new Uint8Array(arrayBuffer), {
   type: "array",
   dense: true,        // Use dense arrays for 30-40% faster parsing
   cellDates: false,   // Skip date parsing for speed
@@ -285,14 +285,14 @@ const workbook = XLSX.read(new Uint8Array(arrayBuffer), {
 **CSV Parser Progress Tracking (csv-parser.ts):**
 ```typescript
 export function parseSalesPivotCSV(
-  csvText: string, 
+  csvText: string,
   onProgress?: (stage: string, current: number, total: number) => void
 ): SalesDataRow[] {
   // Batch processing with progress callbacks
   const batchSize = 100
   for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx++) {
     if (rowIdx % batchSize === 0) {
-      onProgress?.(`Processing rows ${rowIdx}/${dataRows.length}...`, 
+      onProgress?.(`Processing rows ${rowIdx}/${dataRows.length}...`,
                    30 + Math.floor((rowIdx / dataRows.length) * 60), 100)
     }
     // ... parsing logic
@@ -317,13 +317,13 @@ if (sales2024 === 0 && sales2025 === 0) continue  // Skip early
 const uniqueValueCache = useMemo(() => {
   const cache: Record<string, any[]> = {}
   const columns = ["brand", "regularVendor", "outletName", ...]
-  
+
   columns.forEach(column => {
     cache[column] = [...new Set(data.map(row => row[column]))]
       .filter(v => v !== "" && v !== null && v !== undefined)
       .sort()
   })
-  
+
   return cache
 }, [data])  // Only recompute when data changes, not on every filter update
 ```
@@ -371,15 +371,15 @@ const sampledData = useMemo(() => {
 
 **Multi-Stage Progress Indicator:**
 ```typescript
-const [progress, setProgress] = useState({ 
-  current: 0, 
-  total: 0, 
-  stage: '' 
+const [progress, setProgress] = useState({
+  current: 0,
+  total: 0,
+  stage: ''
 })
 
 // Visual progress bar
 <div className="w-full bg-muted rounded-full h-2">
-  <div 
+  <div
     className="h-full bg-accent transition-all"
     style={{ width: `${(progress.current / progress.total) * 100}%` }}
   />

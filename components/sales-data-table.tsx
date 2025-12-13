@@ -136,13 +136,13 @@ export default function SalesDataTable({ data, columns }: SalesDataTableProps) {
           </tbody>
         </table>
       </div>
-      
+
       <div className="border-t border-border pt-4 mt-4 flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
           Showing {Math.min(visibleRows, sortedData.length)} of {sortedData.length} records
         </p>
         {visibleRows < sortedData.length && (
-          <Button 
+          <Button
             onClick={() => setVisibleRows(prev => Math.min(prev + 100, sortedData.length))}
             variant="outline"
             size="sm"

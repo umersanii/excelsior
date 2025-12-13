@@ -1,7 +1,6 @@
 /**
- * Custom CSV parser for pivot-table format sales data
- * Handles the specific structure where outlets are column headers
- * with Sales 2024, Sales 2025, Diff, and diff % metrics
+ * Custom CSV parser for sales data
+ * Handles both pivot-table format (outlets as columns) and flat format (single row per product)
  */
 
 export interface SalesDataRow {
@@ -32,26 +31,174 @@ export interface SalesDataRow {
 }
 
 /**
- * Parse the pivot table CSV into normalized rows
+ * Detect CSV format and parse accordingly
  * @param csvText The raw CSV content
  * @param onProgress Optional callback for progress updates (stage, current, total)
  */
 export function parseSalesPivotCSV(
-  csvText: string, 
+  csvText: string,
   onProgress?: (stage: string, current: number, total: number) => void
 ): SalesDataRow[] {
   console.log('🔍 Starting CSV parsing...');
   const lines = csvText.split('\n').filter(line => line.trim());
   console.log(`📄 Total lines: ${lines.length}`);
-  
+
   onProgress?.('Analyzing CSV structure...', 10, 100);
 
-  // CSV Structure:
-  // Row 0: Empty (all commas)
-  // Row 1: Outlet names (first 17 cells empty for product columns, then outlet names repeated 4x each)
-  // Row 2: Column headers (SAP, Description, Brand... then Sales 2024, Sales 2025, Diff, diff % for each outlet)
-  // Row 3+: Data rows
+  // Detect format by checking first few lines
+  const isPivotFormat = lines.some((line, idx) => idx < 5 && line.includes('YTD Total'));
 
+  if (isPivotFormat) {
+    console.log('📊 Detected PIVOT format (outlets as columns)');
+    return parsePivotFormat(csvText, lines, onProgress);
+  } else {
+    console.log('📊 Detected FLAT format (single row per product)');
+    return parseFlatFormat(csvText, lines, onProgress);
+  }
+}
+
+/**
+ * Parse flat format CSV (Big_small.csv style)
+ * Structure:
+ * - Rows 1-3: Empty/headers
+ * - Row 4: Year groupings (2025, 2024, Diff, Diff%)
+ * - Row 5: Column names
+ * - Rows 6+: Data
+ */
+function parseFlatFormat(
+  csvText: string,
+  lines: string[],
+  onProgress?: (stage: string, current: number, total: number) => void
+): SalesDataRow[] {
+  // Find header row (contains "SAP" and column names)
+  let headerRowIndex = -1;
+  for (let i = 0; i < Math.min(10, lines.length); i++) {
+    const line = lines[i];
+    if (line.includes('SAP') && line.includes('Description') && line.includes('Sales 2025')) {
+      headerRowIndex = i;
+      break;
+    }
+  }
+
+  if (headerRowIndex === -1) {
+    throw new Error('Could not find header row in flat format CSV');
+  }
+
+  console.log(`Found header at row index: ${headerRowIndex}`);
+  onProgress?.('Parsing flat format headers...', 20, 100);
+
+  const headers = parseCSVLine(lines[headerRowIndex]);
+  console.log('Headers:', headers.slice(0, 20));
+
+  // Map column indices
+  const colMap: Record<string, number> = {};
+  headers.forEach((h, idx) => {
+    const header = h.trim().toLowerCase();
+    if (header === 'sap') colMap.sapCode = idx;
+    else if (header === 'barcode') colMap.barcode = idx;
+    else if (header === 'legacy') colMap.legacy = idx;
+    else if (header === 'description') colMap.description = idx;
+    else if (header === 'l1') colMap.l1 = idx;
+    else if (header === 'l2') colMap.l2 = idx;
+    else if (header === 'l3') colMap.l3 = idx;
+    else if (header === 'l4') colMap.l4 = idx;
+    else if (header === 'l5') colMap.l5 = idx;
+    else if (header === 'l6') colMap.l6 = idx;
+    else if (header === 'vendor #' || header === 'vendor #') colMap.vendorNum = idx;
+    else if (header === 'vendor name') colMap.vendorName = idx;
+    else if (header === 'brand') colMap.brand = idx;
+    else if (header === 'promo') colMap.promo = idx;
+    else if (header === 'parent vendor') colMap.parentVendor = idx;
+    else if (header === 'sales 2025') colMap.sales2025 = idx;
+    else if (header === 'sales 2024') colMap.sales2024 = idx;
+    else if (header === 'sales' || header === 'sales ') {
+      // Handle "Diff" section - Sales column
+      if (!colMap.diffSales && idx > (colMap.sales2024 || 0)) {
+        colMap.diffSales = idx;
+      }
+    }
+  });
+
+  console.log('Column mapping:', colMap);
+
+  const normalizedData: SalesDataRow[] = [];
+  const dataStartIndex = headerRowIndex + 1;
+  const dataRows = lines.slice(dataStartIndex);
+
+  console.log(`Processing ${dataRows.length} flat format data rows...`);
+
+  for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx++) {
+    const line = dataRows[rowIdx];
+    if (!line || line.trim() === "") continue;
+
+    if (rowIdx % 100 === 0) {
+      const progress = 30 + Math.floor((rowIdx / dataRows.length) * 60);
+      onProgress?.(`Processing rows ${rowIdx}/${dataRows.length}...`, progress, 100);
+    }
+
+    const values = parseCSVLine(line);
+
+    const sales2024 = parseNumber(values[colMap.sales2024]);
+    const sales2025 = parseNumber(values[colMap.sales2025]);
+
+    // Calculate difference
+    const difference = sales2025 - sales2024;
+    const differencePercent = sales2024 !== 0 ? (difference / sales2024) * 100 : 0;
+
+    // Skip rows with no sales data
+    if (sales2024 === 0 && sales2025 === 0) continue;
+
+    let performance: "Positive" | "Negative" | "Neutral" = "Neutral";
+    if (differencePercent > 0) performance = "Positive";
+    else if (differencePercent < 0) performance = "Negative";
+
+    normalizedData.push({
+      sapCode: values[colMap.sapCode]?.toString().trim() || "",
+      barcode: values[colMap.barcode]?.toString().trim() || "",
+      description: values[colMap.description]?.toString().trim() || "",
+      baseUOM: "", // Not in flat format
+      orderUOM: "", // Not in flat format
+      packSize: "", // Not in flat format
+      regularVendor: values[colMap.vendorName]?.toString().trim() || "",
+      brand: values[colMap.brand]?.toString().trim() || "",
+      promotionSKU: values[colMap.promo]?.toString().trim() || "",
+      department: values[colMap.l1]?.toString().trim() || "",
+      l2: values[colMap.l2]?.toString().trim() || "",
+      l3: values[colMap.l3]?.toString().trim() || "",
+      l4: values[colMap.l4]?.toString().trim() || "",
+      l5: values[colMap.l5]?.toString().trim() || "",
+      l6: values[colMap.l6]?.toString().trim() || "",
+      consignment: "", // Not in flat format
+      creationDate: "", // Not in flat format
+      outletCode: "ALL", // Flat format is aggregated across all outlets
+      outletName: "All Outlets",
+      sales2024,
+      sales2025,
+      difference,
+      differencePercent,
+      performance,
+    });
+  }
+
+  console.log(`✅ Created ${normalizedData.length} rows from flat format`);
+  onProgress?.('Finalizing data...', 100, 100);
+
+  return normalizedData;
+}
+
+/**
+ * Parse pivot format CSV (Template-Sample.csv style)
+ * Structure:
+ * - Row 0: Empty
+ * - Row 1: Outlet names (repeated 4x)
+ * - Row 2: Column headers
+ * - Rows 3+: Data
+ */
+function parsePivotFormat(
+  csvText: string,
+  lines: string[],
+  onProgress?: (stage: string, current: number, total: number) => void
+): SalesDataRow[] {
   // Find the row with "YTD Total" - that's the outlet names row
   let outletRowIndex = -1;
   for (let i = 0; i < Math.min(5, lines.length); i++) {
@@ -71,16 +218,16 @@ export function parseSalesPivotCSV(
 
   const outletHeaderCells = parseCSVLine(lines[outletRowIndex]);
   const metricHeaderCells = parseCSVLine(lines[outletRowIndex + 1]);
-  
+
   console.log('Total cells in outlet row:', outletHeaderCells.length);
   console.log('Total cells in metric row:', metricHeaderCells.length);
 
-  // First 17 columns are product info (SAP, Barcode, Description, Base UOM, Order UOM, Pack Size, 
+  // First 17 columns are product info (SAP, Barcode, Description, Base UOM, Order UOM, Pack Size,
   // Regular Vendor, Brand, Promotion SKU, L1-L6, Consignment, Creation Date)
   const PRODUCT_COLUMNS = 17;
   const productHeaders = metricHeaderCells.slice(0, PRODUCT_COLUMNS);
   console.log('Product headers:', productHeaders.slice(0, 10));
-  
+
   // Extract outlet names from the outlet header row
   // Each outlet appears once in column N, followed by 3 empty cells (N+1, N+2, N+3)
   // These 4 columns correspond to: Sales 2024, Sales 2025, Diff, diff %
@@ -96,7 +243,7 @@ export function parseSalesPivotCSV(
   console.log(`✅ Found ${outlets.length} outlets`);
   console.log('First 5 outlets:', outlets.slice(0, 5));
   console.log('Last 5 outlets:', outlets.slice(-5));
-  
+
   onProgress?.('Extracting outlet data...', 30, 100);
 
   // Parse data rows (starting from row after metric headers)
@@ -111,7 +258,7 @@ export function parseSalesPivotCSV(
   for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx++) {
     const line = dataRows[rowIdx];
     if (!line || line.trim() === "") continue;
-    
+
     // Update progress every batch
     if (rowIdx % batchSize === 0) {
       const progress = 30 + Math.floor((rowIdx / dataRows.length) * 60);
@@ -119,7 +266,7 @@ export function parseSalesPivotCSV(
     }
 
     const values = parseCSVLine(line);
-    
+
     if (values.length < PRODUCT_COLUMNS) {
       console.warn(`Row ${rowIdx} has only ${values.length} columns, skipping`);
       continue;
@@ -160,16 +307,16 @@ export function parseSalesPivotCSV(
     // For each outlet, create a separate row
     for (let outletIdx = 0; outletIdx < outlets.length; outletIdx++) {
       const outletName = outlets[outletIdx];
-      
+
       // Calculate column indices for this outlet's metrics
       // Each outlet has 4 columns starting at PRODUCT_COLUMNS + (outletIdx * 4)
       const baseIdx = PRODUCT_COLUMNS + (outletIdx * 4);
       const sales2024 = parseNumber(values[baseIdx]);
       const sales2025 = parseNumber(values[baseIdx + 1]);
-      
+
       // Skip rows with no sales data early to save processing
       if (sales2024 === 0 && sales2025 === 0) continue;
-      
+
       const difference = parseNumber(values[baseIdx + 2]);
       const differencePercent = parseNumber(values[baseIdx + 3]);
 
@@ -248,10 +395,10 @@ function parseCSVLine(line: string): string[] {
  */
 function parseNumber(value: any): number {
   if (value === null || value === undefined || value === "") return 0
-  
+
   const str = value.toString().trim()
   if (str === "") return 0
-  
+
   const num = Number.parseFloat(str)
   return Number.isNaN(num) ? 0 : num
 }

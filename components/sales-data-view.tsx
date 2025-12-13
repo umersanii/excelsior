@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useCallback } from "react"
+import { useState, useMemo, useCallback, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import SalesFilterPanel from "./sales-filter-panel"
 import SalesKpiCards from "./sales-kpi-cards"
@@ -18,6 +18,10 @@ export default function SalesDataView({ data, columns, onNewUpload }: SalesDataV
   const [filters, setFilters] = useState<Record<string, any>>({})
   const [activeTab, setActiveTab] = useState<"overview" | "table">("overview")
   const [showFilters, setShowFilters] = useState(true)
+
+  // Refs for PDF export
+  const chartsRef = useRef<HTMLDivElement>(null)
+  const kpisRef = useRef<HTMLDivElement>(null)
 
   // Memoized filter function for performance
   const filteredData = useMemo(() => {
@@ -60,7 +64,7 @@ export default function SalesDataView({ data, columns, onNewUpload }: SalesDataV
             <p className="text-muted-foreground text-sm">2024 vs 2025 year-over-year analysis</p>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <ExportPanel data={filteredData} columns={columns} />
+            <ExportPanel data={filteredData} columns={columns} chartsRef={chartsRef} kpisRef={kpisRef} />
             <Button onClick={onNewUpload} variant="outline" className="text-sm font-medium bg-transparent">
               Upload New Data
             </Button>
@@ -127,12 +131,12 @@ export default function SalesDataView({ data, columns, onNewUpload }: SalesDataV
           {activeTab === "overview" ? (
             <div className="space-y-8">
               {/* KPI Cards - Row 1 */}
-              <div>
+              <div ref={kpisRef}>
                 <SalesKpiCards data={filteredData} />
               </div>
 
               {/* Charts - Row 2, 3, 4 */}
-              <div>
+              <div ref={chartsRef}>
                 <SalesComparisonCharts data={filteredData} />
               </div>
             </div>

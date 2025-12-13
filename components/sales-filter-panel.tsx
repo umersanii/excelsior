@@ -27,15 +27,15 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
   // Memoize unique values extraction to prevent recalculation
   const uniqueValueCache = useMemo(() => {
     const cache: Record<string, any[]> = {}
-    const columns = ["brand", "regularVendor", "outletName", "department", "l2", "l3", "l4", "l5", "l6", 
+    const columns = ["brand", "regularVendor", "outletName", "department", "l2", "l3", "l4", "l5", "l6",
                      "promotionSKU", "sapCode", "packSize", "baseUOM", "performance"]
-    
+
     columns.forEach(column => {
       cache[column] = [...new Set(data.map((row) => row[column]))]
         .filter((v) => v !== "" && v !== null && v !== undefined)
         .sort()
     })
-    
+
     return cache
   }, [data])
 
@@ -48,7 +48,7 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
     // Define the hierarchy order
     const hierarchy = ["department", "l2", "l3", "l4", "l5", "l6"]
     const currentIndex = hierarchy.indexOf(column)
-    
+
     if (currentIndex === -1) {
       return getUniqueValues(column)
     }
@@ -203,12 +203,12 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
                       const isHierarchicalLevel = ["department", "l2", "l3", "l4", "l5", "l6"].includes(filter.column)
                       const hierarchy = ["department", "l2", "l3", "l4", "l5", "l6"]
                       const currentIndex = hierarchy.indexOf(filter.column)
-                      
+
                       // For hierarchical levels, check if previous level is selected
                       if (isHierarchicalLevel && currentIndex > 0) {
                         const previousLevel = hierarchy[currentIndex - 1]
                         const hasPreviousSelection = filters[previousLevel] && filters[previousLevel].length > 0
-                        
+
                         if (!hasPreviousSelection) {
                           return (
                             <div key={filter.column} className="opacity-50">
@@ -223,10 +223,10 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
                         }
                       }
 
-                      const uniqueValues = isHierarchicalLevel 
+                      const uniqueValues = isHierarchicalLevel
                         ? getHierarchicalValues(filter.column)
                         : getUniqueValues(filter.column)
-                      
+
                       const searchTerm = searchTerms[filter.column] || ""
                       const filtered = uniqueValues.filter((v) =>
                         String(v).toLowerCase().includes(searchTerm.toLowerCase()),

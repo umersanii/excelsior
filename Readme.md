@@ -9,6 +9,7 @@
 - **Interactive Filters** — Hierarchical filtering (Department → L2 → L3 → L4 → L5 → L6)
 - **Visual Analytics** — KPI cards, comparison charts, trend analysis
 - **High Performance** — Optimized for large datasets (10k+ rows) with virtual scrolling
+- **Professional PDF Reports** — Black & white design with logo, native charts, executive summary (100 entries)
 - **Multi-Format Export** — CSV, PDF, JSON with applied filters
 - **Responsive Design** — Optimized for desktop and tablet
 

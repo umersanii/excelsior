@@ -70,11 +70,33 @@ Visit `http://localhost:3000` to access the dashboard.
 
 ### 5. Export Data
 Choose format:
-- **CSV:** Comma-separated values with current filters applied
-- **PDF:** Formatted table with all columns
-- **JSON:** Raw data array
+- **📊 CSV:** Comma-separated values with current filters applied (all records)
+- **📄 PDF Report:** Professional black & white report with:
+  - Company logo and executive summary
+  - KPI cards showing key metrics (Sales 2024/2025, YoY Growth, Active SKUs)
+  - Native bar charts (not screenshots) comparing top 8 brands
+  - Detailed data table (first 100 entries for optimal size)
+  - Clean, print-ready design suitable for presentations
+- **💾 JSON:** Raw data array for API/database integration
 
-Downloads use format: `sales-data-YYYY-MM-DD.ext`
+Downloads use format: `excel-sior-report-YYYY-MM-DD.pdf` or `sales-data-YYYY-MM-DD.ext`
+
+**PDF Report Features:**
+- Multi-page landscape layout optimized for printing
+- Professional typography with clear hierarchy
+- Minimalist black & white design (no colors)
+- Page numbers and consistent headers/footers
+- Limits to 100 records for fast generation and manageable file size
+
+## Export Technologies
+
+**CSV/JSON:** Client-side generation with Blob API
+**PDF:**
+- jsPDF library for document generation
+- html2canvas for capturing logo
+- Native PDF primitives for charts (no screenshots)
+- Auto-table plugin for data tables
+- Optimized landscape A4 layout
 
 ## Data Format
 

@@ -21,23 +21,23 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
     try {
       console.log("🔍 Attempting to parse CSV with custom pivot parser...")
       setProgress({ current: 10, total: 100, stage: 'Parsing CSV structure...' })
-      
+
       // Use custom parser for pivot table format
       const normalizedData = parseSalesPivotCSV(csvContent, (stage, current, total) => {
         setProgress({ current, total, stage })
       })
-      
+
       console.log("✅ Custom parser succeeded!")
       console.log("📊 Sample row:", normalizedData[0])
       console.log("📈 Total rows:", normalizedData.length)
-      
+
       if (normalizedData.length === 0) {
         throw new Error("No data found in CSV")
       }
 
       const headers = Object.keys(normalizedData[0])
       console.log("📋 Headers:", headers)
-      
+
       return { headers, data: normalizedData }
     } catch (error) {
       // Fallback to simple CSV parsing
@@ -80,9 +80,9 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
 
   const parseXLSX = (arrayBuffer: ArrayBuffer) => {
     setProgress({ current: 0, total: 100, stage: 'Reading Excel file...' })
-    
+
     // Optimize XLSX parsing for large files
-    const workbook = XLSX.read(new Uint8Array(arrayBuffer), { 
+    const workbook = XLSX.read(new Uint8Array(arrayBuffer), {
       type: "array",
       dense: true, // Use dense mode for better performance with large files
       cellDates: false, // Skip date parsing for speed
@@ -90,7 +90,7 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
       cellStyles: false, // Skip style parsing
       sheetStubs: false, // Skip empty cells
     })
-    
+
     setProgress({ current: 50, total: 100, stage: 'Converting to JSON...' })
     const worksheet = workbook.Sheets[workbook.SheetNames[0]]
     const jsonData = XLSX.utils.sheet_to_json(worksheet, {
@@ -203,7 +203,7 @@ export default function DataUpload({ onDataUpload }: DataUploadProps) {
                 {progress.total > 0 && (
                   <div className="space-y-2">
                     <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                      <div 
+                      <div
                         className="h-full bg-accent transition-all duration-300"
                         style={{ width: `${(progress.current / progress.total) * 100}%` }}
                       />
