@@ -151,29 +151,49 @@ const filteredData = useMemo(() => {
 
 ### 2. CSV Parsing Strategy
 
-**Two-tier parser in `lib/csv-parser.ts`:**
+**Three-tier parser in `lib/csv-parser.ts`:**
 
-**Primary: Pivot Table Parser**
+**Robust CSV Line Parsing**
+- Handles multiline quoted fields (e.g., `"QTY\n(Unit) 2025"`)
+- Respects quote escaping within CSV data
+- Properly splits rows without breaking on newlines inside quoted cells
+```typescript
+function parseCSVRows(csvText: string): string[] {
+  // Processes entire CSV respecting quotes, yielding complete rows
+  // Fixes issue with Excel-generated CSVs containing multiline headers
+}
+```
+
+**Primary: Pivot Table Parser (Template-Sample.csv format)**
 ```
 Input Structure:
 Row 0: Empty cells (commas)
-Row 1: Outlet names (first 17 empty, then outlet repeated 4x)
-Row 2: Column headers (SAP, Brand, etc. + Sales 2024, Sales 2025, Diff, Diff %)
+Row 1: Outlet names (YTD Total at col 17, then outlets at cols 21, 25, 29, ...)
+Row 2: Column headers (SAP, Brand, etc. + metrics per outlet)
 Row 3+: Data rows
 
 Processing:
-1. Find "YTD Total" row (outlet names)
-2. Extract outlet names (every 4th column starting at column 17)
-3. Parse 17 product columns
-4. Normalize: 1 input row × N outlets = N output rows
+1. Find "YTD Total" row (outlet names row)
+2. Extract unique outlet names starting at column 21 (skip YTD Total)
+3. Parse 17 product columns (0-16)
+4. For each outlet: metrics at baseIdx = 17 + (outletIdx + 1) * 4
+5. Normalize: 1 input row × N outlets = N output rows
+6. Skip rows where both sales2024 and sales2025 are 0
+
+Result: 1 product × 73 outlets = 73 normalized rows per product
 ```
 
+**Secondary: Flat Format Parser (Big.csv, Big_small.csv)**
+- Detects flat format by absence of "YTD Total" marker
+- Parses standard columnar structure with Sales 2024 and Sales 2025 columns
+- No normalization needed (already one row per product)
+
 **Fallback: Simple CSV Parser**
-- Triggered if pivot parser fails
+- Triggered if both primary parsers fail
 - Standard comma-separated parsing
 - First row = headers, remaining rows = data
 
-**Output:** `SalesDataRow[]` interface (27 fields)
+**Output:** `SalesDataRow[]` interface (27 fields, normalized from all formats)
 
 ### 3. Hierarchical Filtering
 

@@ -31,6 +31,40 @@ export interface SalesDataRow {
 }
 
 /**
+ * Parse CSV rows properly handling multiline quoted fields
+ */
+function parseCSVRows(csvText: string): string[] {
+  const rows: string[] = [];
+  let currentRow = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < csvText.length; i++) {
+    const char = csvText[i];
+    const nextChar = csvText[i + 1];
+
+    if (char === '"') {
+      inQuotes = !inQuotes;
+      currentRow += char;
+    } else if (char === '\n' && !inQuotes) {
+      // End of row - only if we're not inside quotes
+      if (currentRow.trim()) {
+        rows.push(currentRow);
+      }
+      currentRow = '';
+    } else {
+      currentRow += char;
+    }
+  }
+
+  // Don't forget the last row
+  if (currentRow.trim()) {
+    rows.push(currentRow);
+  }
+
+  return rows;
+}
+
+/**
  * Detect CSV format and parse accordingly
  * @param csvText The raw CSV content
  * @param onProgress Optional callback for progress updates (stage, current, total)
@@ -40,7 +74,7 @@ export function parseSalesPivotCSV(
   onProgress?: (stage: string, current: number, total: number) => void
 ): SalesDataRow[] {
   console.log('🔍 Starting CSV parsing...');
-  const lines = csvText.split('\n').filter(line => line.trim());
+  const lines = parseCSVRows(csvText);
   console.log(`📄 Total lines: ${lines.length}`);
 
   onProgress?.('Analyzing CSV structure...', 10, 100);
@@ -229,14 +263,18 @@ function parsePivotFormat(
   console.log('Product headers:', productHeaders.slice(0, 10));
 
   // Extract outlet names from the outlet header row
-  // Each outlet appears once in column N, followed by 3 empty cells (N+1, N+2, N+3)
-  // These 4 columns correspond to: Sales 2024, Sales 2025, Diff, diff %
+  // Pattern: YTD Total at position 17, then outlet names at 21, 25, 29, 33, etc. (every 4 columns)
+  // For some outlets, the name may be repeated across multiple cells due to CSV formatting
   const outlets: string[] = [];
-  for (let i = PRODUCT_COLUMNS; i < outletHeaderCells.length; i += 4) {
+  const seenOutlets = new Set<string>();
+  
+  // Start from column 21 (first outlet) and iterate every 4 columns
+  for (let i = PRODUCT_COLUMNS + 4; i < outletHeaderCells.length; i += 4) {
     const outletName = outletHeaderCells[i]?.trim();
-    // Skip empty cells and "YTD Total"
-    if (outletName && !outletName.includes('YTD Total')) {
+    // Skip empty cells and duplicates
+    if (outletName && outletName.length > 0 && !seenOutlets.has(outletName)) {
       outlets.push(outletName);
+      seenOutlets.add(outletName);
     }
   }
 
@@ -309,8 +347,10 @@ function parsePivotFormat(
       const outletName = outlets[outletIdx];
 
       // Calculate column indices for this outlet's metrics
-      // Each outlet has 4 columns starting at PRODUCT_COLUMNS + (outletIdx * 4)
-      const baseIdx = PRODUCT_COLUMNS + (outletIdx * 4);
+      // First outlet metrics are at columns 17-20 (Sales 2024 at 17)
+      // Second outlet metrics are at columns 21-24 (Sales 2024 at 21)
+      // Pattern: baseIdx = 17 + (outletIdx + 1) * 4
+      const baseIdx = PRODUCT_COLUMNS + (outletIdx + 1) * 4;
       const sales2024 = parseNumber(values[baseIdx]);
       const sales2025 = parseNumber(values[baseIdx + 1]);
 

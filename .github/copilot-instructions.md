@@ -38,9 +38,15 @@ Handles **pivot table format** where outlets are column headers:
 - First 17 columns: Product metadata (SAP, Brand, Vendor, etc.)
 - Remaining columns: 4 metrics per outlet (Sales 2024, Sales 2025, Diff, Diff %)
 - **Normalizes into flat rows** with `SalesDataRow` interface
-- Fallback to simple CSV parsing on error
+- Proper CSV line parsing handles multiline quoted headers (e.g., from Excel exports)
+- Fallback parsers ensure compatibility with multiple CSV formats
 
-**Important:** See `parseSalesPivotCSV()` before modifying upload logic
+**Supported Formats:**
+1. **Pivot Table** (Template-Sample.csv) — Outlets as column headers, 1 product row × N outlets → N normalized rows
+2. **Flat Format** (Big.csv, Big_small.csv) — Standard columns, 1 row per product
+3. **Simple CSV** — Fallback for any valid CSV format
+
+**Important:** See `parseSalesPivotCSV()` before modifying upload logic. The parser automatically detects format and uses proper CSV line splitting to handle multiline fields.
 
 ### Filter Hierarchy Pattern
 Department-driven cascade filtering in `sales-filter-panel.tsx`:
