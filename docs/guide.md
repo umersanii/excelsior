@@ -39,9 +39,11 @@ Visit `http://localhost:3000` to access the dashboard.
 - Large files (10k-50k rows): 2-5 seconds with detailed progress
 - Very large files (50k+ rows): 5-15 seconds, fully optimized
 
-**Supported Formats:**
+**Supported Upload Formats:**
 - CSV (`.csv`) — Comma-separated values
 - Excel (`.xlsx`, `.xls`) — Optimized with dense parsing mode
+
+**Note:** JSON upload support has been removed. Use CSV or Excel formats for data import.
 
 ### 3. Filter Data
 **Hierarchical Filters:**
@@ -72,14 +74,13 @@ Visit `http://localhost:3000` to access the dashboard.
 Choose format:
 - **📊 CSV:** Comma-separated values with current filters applied (all records)
 - **📄 PDF Report:** Professional black & white report with:
-  - Company logo and executive summary
+  - Excel-sior logo and executive summary
   - KPI cards showing key metrics (Sales 2024/2025, YoY Growth, Active SKUs)
   - Native bar charts (not screenshots) comparing top 8 brands
   - Detailed data table (first 100 entries for optimal size)
   - Clean, print-ready design suitable for presentations
-- **💾 JSON:** Raw data array for API/database integration
 
-Downloads use format: `excel-sior-report-YYYY-MM-DD.pdf` or `sales-data-YYYY-MM-DD.ext`
+Downloads use format: `excel-sior-report-YYYY-MM-DD.pdf` or `sales-data-YYYY-MM-DD.csv`
 
 **PDF Report Features:**
 - Multi-page landscape layout optimized for printing
@@ -90,13 +91,21 @@ Downloads use format: `excel-sior-report-YYYY-MM-DD.pdf` or `sales-data-YYYY-MM-
 
 ## Export Technologies
 
-**CSV/JSON:** Client-side generation with Blob API
+**CSV:** Client-side generation with Blob API and proper escaping
 **PDF:**
 - jsPDF library for document generation
-- html2canvas for capturing logo
+- Embedded logo image (PNG format)
 - Native PDF primitives for charts (no screenshots)
 - Auto-table plugin for data tables
 - Optimized landscape A4 layout
+
+## Branding & Assets
+
+**Logo Files:**
+- `public/logo.png` — Main logo (dashboard header, favicon)
+- `public/logo_tagline.png` — Logo with tagline (login page, PDF reports)
+
+**Theme:** Forced light mode for consistent brand presentation
 
 ## Data Format
 

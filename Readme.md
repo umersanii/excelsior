@@ -10,7 +10,8 @@
 - **Visual Analytics** — KPI cards, comparison charts, trend analysis
 - **High Performance** — Optimized for large datasets (10k+ rows) with virtual scrolling
 - **Professional PDF Reports** — Black & white design with logo, native charts, executive summary (100 entries)
-- **Multi-Format Export** — CSV, PDF, JSON with applied filters
+- **Multi-Format Export** — CSV and PDF with applied filters
+- **Branded Experience** — Custom logo integration on login, dashboard header, and PDF exports
 - **Responsive Design** — Optimized for desktop and tablet
 
 ## Quick Start
@@ -37,7 +38,7 @@ Open [http://localhost:3000](http://localhost:3000) and login with any credentia
 1. **Upload Data** — Drag & drop CSV/Excel file (see `sample_data/Template -Sample.csv`)
 2. **Apply Filters** — Use hierarchical filters to drill down by department, brand, outlet, etc.
 3. **Analyze** — View KPIs, charts comparing 2024 vs 2025 performance
-4. **Export** — Download filtered results in CSV, PDF, or JSON format
+4. **Export** — Download filtered results in CSV or professional PDF report format
 
 ## Project Structure
 

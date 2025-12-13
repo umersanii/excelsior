@@ -397,14 +397,14 @@ export default function ExportPanel({ data, columns, chartsRef, kpisRef }: Expor
         disabled={isExporting || data.length === 0}
         className="bg-primary hover:bg-primary/90 text-primary-foreground"
       >
-        {isExporting && exportFormat === "csv" ? "Exporting..." : "📊 Export CSV"}
+        {isExporting && exportFormat === "csv" ? "Exporting..." : "Export CSV"}
       </Button>
       <Button
         onClick={exportToPDF}
         disabled={isExporting || data.length === 0}
         className="bg-accent hover:bg-accent/90 text-accent-foreground"
       >
-        {isExporting && exportFormat === "pdf" ? "Generating PDF..." : "📄 Export PDF Report"}
+        {isExporting && exportFormat === "pdf" ? "Generating PDF..." : "Export PDF Report"}
       </Button>
       {isExporting && exportFormat === "pdf" && (
         <span className="text-sm text-muted-foreground ml-2">Capturing visualizations...</span>

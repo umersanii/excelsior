@@ -24,8 +24,13 @@ Excel-sior is a client-side sales analytics dashboard built with Next.js 16 App 
 
 ### Data Processing
 - **XLSX** — Excel file parsing (optimized with dense mode)
-- **jsPDF + autotable** — PDF export generation
+- **jsPDF + autotable** — PDF export generation with embedded logo
 - **Custom parser** — Pivot table normalization with progress tracking
+
+### Branding
+- **Logo Assets** — PNG logos in public/ directory for universal access
+- **Light Mode** — Forced theme for consistent brand presentation
+- **Favicon** — Custom logo icon for browser tabs
 
 ### Performance Optimizations
 - **Progressive Loading** — Real-time progress updates during file parsing
