@@ -33,11 +33,18 @@ export interface SalesDataRow {
 
 /**
  * Parse the pivot table CSV into normalized rows
+ * @param csvText The raw CSV content
+ * @param onProgress Optional callback for progress updates (stage, current, total)
  */
-export function parseSalesPivotCSV(csvText: string): SalesDataRow[] {
+export function parseSalesPivotCSV(
+  csvText: string, 
+  onProgress?: (stage: string, current: number, total: number) => void
+): SalesDataRow[] {
   console.log('🔍 Starting CSV parsing...');
   const lines = csvText.split('\n').filter(line => line.trim());
   console.log(`📄 Total lines: ${lines.length}`);
+  
+  onProgress?.('Analyzing CSV structure...', 10, 100);
 
   // CSV Structure:
   // Row 0: Empty (all commas)
@@ -60,6 +67,7 @@ export function parseSalesPivotCSV(csvText: string): SalesDataRow[] {
   }
 
   console.log(`Found outlet names at row index: ${outletRowIndex}`);
+  onProgress?.('Parsing headers...', 20, 100);
 
   const outletHeaderCells = parseCSVLine(lines[outletRowIndex]);
   const metricHeaderCells = parseCSVLine(lines[outletRowIndex + 1]);
@@ -88,6 +96,8 @@ export function parseSalesPivotCSV(csvText: string): SalesDataRow[] {
   console.log(`✅ Found ${outlets.length} outlets`);
   console.log('First 5 outlets:', outlets.slice(0, 5));
   console.log('Last 5 outlets:', outlets.slice(-5));
+  
+  onProgress?.('Extracting outlet data...', 30, 100);
 
   // Parse data rows (starting from row after metric headers)
   const dataStartIndex = outletRowIndex + 2;
@@ -96,10 +106,17 @@ export function parseSalesPivotCSV(csvText: string): SalesDataRow[] {
 
   // Parse data rows
   const normalizedData: SalesDataRow[] = [];
+  const batchSize = 100; // Process in batches for progress updates
 
   for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx++) {
     const line = dataRows[rowIdx];
     if (!line || line.trim() === "") continue;
+    
+    // Update progress every batch
+    if (rowIdx % batchSize === 0) {
+      const progress = 30 + Math.floor((rowIdx / dataRows.length) * 60);
+      onProgress?.(`Processing rows ${rowIdx}/${dataRows.length}...`, progress, 100);
+    }
 
     const values = parseCSVLine(line);
     
@@ -149,11 +166,12 @@ export function parseSalesPivotCSV(csvText: string): SalesDataRow[] {
       const baseIdx = PRODUCT_COLUMNS + (outletIdx * 4);
       const sales2024 = parseNumber(values[baseIdx]);
       const sales2025 = parseNumber(values[baseIdx + 1]);
+      
+      // Skip rows with no sales data early to save processing
+      if (sales2024 === 0 && sales2025 === 0) continue;
+      
       const difference = parseNumber(values[baseIdx + 2]);
       const differencePercent = parseNumber(values[baseIdx + 3]);
-
-      // Skip rows with no sales data
-      if (sales2024 === 0 && sales2025 === 0) continue;
 
       // Determine performance
       let performance: "Positive" | "Negative" | "Neutral" = "Neutral";
@@ -195,6 +213,7 @@ export function parseSalesPivotCSV(csvText: string): SalesDataRow[] {
   }
 
   console.log(`✅ Created ${normalizedData.length} normalized rows from ${dataRows.length} data rows and ${outlets.length} outlets`);
+  onProgress?.('Finalizing data...', 100, 100);
 
   return normalizedData;
 }

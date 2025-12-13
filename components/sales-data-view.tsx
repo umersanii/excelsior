@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import SalesFilterPanel from "./sales-filter-panel"
 import SalesKpiCards from "./sales-kpi-cards"
@@ -19,8 +19,10 @@ export default function SalesDataView({ data, columns, onNewUpload }: SalesDataV
   const [activeTab, setActiveTab] = useState<"overview" | "table">("overview")
   const [showFilters, setShowFilters] = useState(true)
 
+  // Memoized filter function for performance
   const filteredData = useMemo(() => {
-    return data.filter((row) => {
+    const startTime = performance.now()
+    const result = data.filter((row) => {
       return Object.entries(filters).every(([key, filterValue]) => {
         if (key.endsWith("_range")) {
           const columnName = key.replace("_range", "")
@@ -37,7 +39,16 @@ export default function SalesDataView({ data, columns, onNewUpload }: SalesDataV
         return rowValue === filterValue
       })
     })
+    const endTime = performance.now()
+    if (endTime - startTime > 100) {
+      console.log(`Filter took ${(endTime - startTime).toFixed(2)}ms for ${data.length} rows`)
+    }
+    return result
   }, [data, filters])
+
+  const handleFiltersChange = useCallback((newFilters: Record<string, any>) => {
+    setFilters(newFilters)
+  }, [])
 
   return (
     <div className="space-y-8 pb-12">
@@ -73,7 +84,7 @@ export default function SalesDataView({ data, columns, onNewUpload }: SalesDataV
       <div className="flex gap-6 min-h-[calc(100vh-300px)]">
         {/* Sidebar Filters */}
         <aside className={`w-full md:w-96 flex-shrink-0 ${showFilters ? "" : "hidden md:block"}`}>
-          <SalesFilterPanel data={data} filters={filters} onFiltersChange={setFilters} />
+          <SalesFilterPanel data={data} filters={filters} onFiltersChange={handleFiltersChange} />
         </aside>
 
         {/* Main Content */}

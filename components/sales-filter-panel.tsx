@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
@@ -24,8 +24,23 @@ export default function SalesFilterPanel({ data, filters, onFiltersChange }: Sal
   const [numericRanges, setNumericRanges] = useState<Record<string, { min: string; max: string }>>({})
   const [searchTerms, setSearchTerms] = useState<Record<string, string>>({})
 
+  // Memoize unique values extraction to prevent recalculation
+  const uniqueValueCache = useMemo(() => {
+    const cache: Record<string, any[]> = {}
+    const columns = ["brand", "regularVendor", "outletName", "department", "l2", "l3", "l4", "l5", "l6", 
+                     "promotionSKU", "sapCode", "packSize", "baseUOM", "performance"]
+    
+    columns.forEach(column => {
+      cache[column] = [...new Set(data.map((row) => row[column]))]
+        .filter((v) => v !== "" && v !== null && v !== undefined)
+        .sort()
+    })
+    
+    return cache
+  }, [data])
+
   const getUniqueValues = (column: string) => {
-    return [...new Set(data.map((row) => row[column]))].filter((v) => v !== "" && v !== null && v !== undefined).sort()
+    return uniqueValueCache[column] || []
   }
 
   // Get unique values for hierarchical levels based on previous level selections

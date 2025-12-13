@@ -5,8 +5,10 @@
 ## Features
 
 - **Custom CSV Parser** — Handles pivot table format with automatic normalization
+- **Progressive Loading** — Real-time progress updates for large file uploads
 - **Interactive Filters** — Hierarchical filtering (Department → L2 → L3 → L4 → L5 → L6)
 - **Visual Analytics** — KPI cards, comparison charts, trend analysis
+- **High Performance** — Optimized for large datasets (10k+ rows) with virtual scrolling
 - **Multi-Format Export** — CSV, PDF, JSON with applied filters
 - **Responsive Design** — Optimized for desktop and tablet
 
@@ -52,7 +54,7 @@ docs/             # Documentation
 
 ## Data Format
 
-**Input:** Pivot table CSV with outlets as column headers  
+**Input:** Pivot table CSV with outlets as column headers
 **Output:** Normalized flat structure with `SalesDataRow` interface
 
 See `lib/csv-parser.ts` for parsing logic and `docs/guide.md` for detailed format specifications.

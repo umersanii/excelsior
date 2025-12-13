@@ -20,10 +20,20 @@ interface SalesComparisonChartsProps {
 }
 
 export default function SalesComparisonCharts({ data }: SalesComparisonChartsProps) {
+  // Optimize: Sample large datasets for chart rendering
+  const sampledData = useMemo(() => {
+    // If dataset is very large (>10k rows), sample it for chart calculations
+    if (data.length > 10000) {
+      const sampleRate = Math.ceil(data.length / 5000)
+      return data.filter((_, idx) => idx % sampleRate === 0)
+    }
+    return data
+  }, [data])
+
   const trendData = useMemo(() => {
     const groupedByPeriod: Record<string, { sales24: number; sales25: number }> = {}
 
-    data.forEach((row) => {
+    sampledData.forEach((row) => {
       const key = row.brand || "Unknown"
       groupedByPeriod[key] = {
         sales24: (groupedByPeriod[key]?.sales24 || 0) + (row.sales2024 || 0),
@@ -39,12 +49,12 @@ export default function SalesComparisonCharts({ data }: SalesComparisonChartsPro
       }))
       .sort((a, b) => (b["2025"] as number) - (a["2025"] as number))
       .slice(0, 10)
-  }, [data])
+  }, [sampledData])
 
   const brandComparisonData = useMemo(() => {
     const grouped: Record<string, { sales24: number; sales25: number; diff: number; diffPct: number }> = {}
 
-    data.forEach((row) => {
+    sampledData.forEach((row) => {
       const brand = row.brand || "Unknown"
       const sales24 = row.sales2024 || 0
       const sales25 = row.sales2025 || 0
@@ -66,12 +76,12 @@ export default function SalesComparisonCharts({ data }: SalesComparisonChartsPro
       }))
       .sort((a, b) => b.sales25 - a.sales25)
       .slice(0, 8)
-  }, [data])
+  }, [sampledData])
 
   const topProductsData = useMemo(() => {
     const products: Record<string, { sales24: number; sales25: number; brand: string }> = {}
 
-    data.forEach((row) => {
+    sampledData.forEach((row) => {
       const sapCode = row.sapCode || "Unknown"
       const sales24 = row.sales2024 || 0
       const sales25 = row.sales2025 || 0
@@ -93,7 +103,7 @@ export default function SalesComparisonCharts({ data }: SalesComparisonChartsPro
       }))
       .sort((a, b) => b.diffPct - a.diffPct)
       .slice(0, 10)
-  }, [data])
+  }, [sampledData])
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

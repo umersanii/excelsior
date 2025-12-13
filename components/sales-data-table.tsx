@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useRef, useEffect } from "react"
 import { Card } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 
 interface SalesDataTableProps {
   data: any[]
@@ -13,6 +14,8 @@ export default function SalesDataTable({ data, columns }: SalesDataTableProps) {
     key: "sales2025",
     direction: "desc",
   })
+  const [visibleRows, setVisibleRows] = useState(100)
+  const tableContainerRef = useRef<HTMLDivElement>(null)
 
   const sortedData = useMemo(() => {
     const sorted = [...data].sort((a, b) => {
@@ -30,6 +33,22 @@ export default function SalesDataTable({ data, columns }: SalesDataTableProps) {
 
     return sorted
   }, [data, sortConfig])
+
+  // Infinite scroll handler
+  useEffect(() => {
+    const container = tableContainerRef.current
+    if (!container) return
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = container
+      if (scrollTop + clientHeight >= scrollHeight - 100 && visibleRows < sortedData.length) {
+        setVisibleRows(prev => Math.min(prev + 100, sortedData.length))
+      }
+    }
+
+    container.addEventListener('scroll', handleScroll)
+    return () => container.removeEventListener('scroll', handleScroll)
+  }, [visibleRows, sortedData.length])
 
   const handleSort = (key: string) => {
     setSortConfig((prev) => ({
@@ -52,72 +71,86 @@ export default function SalesDataTable({ data, columns }: SalesDataTableProps) {
   ]
 
   return (
-    <Card className="bg-card border-border p-6 overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border">
-            {displayColumns.map((col) => (
-              <th
-                key={col.key}
-                onClick={() => handleSort(col.key)}
-                className="px-4 py-3 text-left font-semibold text-foreground uppercase text-xs tracking-wider cursor-pointer hover:bg-muted/30 transition-colors"
-              >
-                {col.label} {sortConfig.key === col.key && (sortConfig.direction === "asc" ? "↑" : "↓")}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sortedData.slice(0, 50).map((row, idx) => {
-            const sales24 = row.sales2024 || 0
-            const sales25 = row.sales2025 || 0
-            const diff = row.difference || 0
-            const diffPct = row.differencePercent || 0
-            const performance = row.performance || "Neutral"
+    <Card className="bg-card border-border p-6 overflow-hidden flex flex-col max-h-[calc(100vh-200px)]">
+      <div ref={tableContainerRef} className="overflow-auto flex-1">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 bg-card z-10">
+            <tr className="border-b border-border">
+              {displayColumns.map((col) => (
+                <th
+                  key={col.key}
+                  onClick={() => handleSort(col.key)}
+                  className="px-4 py-3 text-left font-semibold text-foreground uppercase text-xs tracking-wider cursor-pointer hover:bg-muted/30 transition-colors bg-card"
+                >
+                  {col.label} {sortConfig.key === col.key && (sortConfig.direction === "asc" ? "↑" : "↓")}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sortedData.slice(0, visibleRows).map((row, idx) => {
+              const sales24 = row.sales2024 || 0
+              const sales25 = row.sales2025 || 0
+              const diff = row.difference || 0
+              const diffPct = row.differencePercent || 0
+              const performance = row.performance || "Neutral"
 
-            return (
-              <tr key={idx} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{row.sapCode || "N/A"}</td>
-                <td className="px-4 py-3 text-foreground max-w-xs truncate" title={row.description}>
-                  {row.description || "N/A"}
-                </td>
-                <td className="px-4 py-3 font-medium text-foreground">{row.brand || "N/A"}</td>
-                <td className="px-4 py-3 text-muted-foreground">{row.outletName || "N/A"}</td>
-                <td className="px-4 py-3 text-foreground">
-                  {sales24.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                </td>
-                <td className="px-4 py-3 text-foreground font-medium">
-                  {sales25.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                </td>
-                <td className={`px-4 py-3 font-medium ${diff >= 0 ? "text-green-500" : "text-destructive"}`}>
-                  {diff >= 0 ? "+" : ""}
-                  {diff.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                </td>
-                <td className={`px-4 py-3 font-medium ${diffPct >= 0 ? "text-green-500" : "text-destructive"}`}>
-                  {diffPct >= 0 ? "+" : ""}
-                  {diffPct.toFixed(1)}%
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                      performance === "Positive"
-                        ? "bg-green-500/10 text-green-500"
-                        : performance === "Negative"
-                          ? "bg-destructive/10 text-destructive"
-                          : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {performance}
-                  </span>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      {sortedData.length > 50 && (
-        <p className="text-xs text-muted-foreground mt-4 text-center">Showing 50 of {sortedData.length} records</p>
-      )}
+              return (
+                <tr key={idx} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                  <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{row.sapCode || "N/A"}</td>
+                  <td className="px-4 py-3 text-foreground max-w-xs truncate" title={row.description}>
+                    {row.description || "N/A"}
+                  </td>
+                  <td className="px-4 py-3 font-medium text-foreground">{row.brand || "N/A"}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{row.outletName || "N/A"}</td>
+                  <td className="px-4 py-3 text-foreground">
+                    {sales24.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                  </td>
+                  <td className="px-4 py-3 text-foreground font-medium">
+                    {sales25.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                  </td>
+                  <td className={`px-4 py-3 font-medium ${diff >= 0 ? "text-green-500" : "text-destructive"}`}>
+                    {diff >= 0 ? "+" : ""}
+                    {diff.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                  </td>
+                  <td className={`px-4 py-3 font-medium ${diffPct >= 0 ? "text-green-500" : "text-destructive"}`}>
+                    {diffPct >= 0 ? "+" : ""}
+                    {diffPct.toFixed(1)}%
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                        performance === "Positive"
+                          ? "bg-green-500/10 text-green-500"
+                          : performance === "Negative"
+                            ? "bg-destructive/10 text-destructive"
+                            : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {performance}
+                    </span>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      
+      <div className="border-t border-border pt-4 mt-4 flex items-center justify-between">
+        <p className="text-xs text-muted-foreground">
+          Showing {Math.min(visibleRows, sortedData.length)} of {sortedData.length} records
+        </p>
+        {visibleRows < sortedData.length && (
+          <Button 
+            onClick={() => setVisibleRows(prev => Math.min(prev + 100, sortedData.length))}
+            variant="outline"
+            size="sm"
+          >
+            Load More
+          </Button>
+        )}
+      </div>
     </Card>
   )
 }
